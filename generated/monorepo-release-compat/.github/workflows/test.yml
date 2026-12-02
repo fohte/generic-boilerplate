@@ -101,9 +101,6 @@ jobs:
           # the 60 req/h unauthenticated limit shared per IP and fails on CI.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: lefthook run pre-commit --all-files
-      - name: Run Rust Clippy (compute-core)
-        working-directory: compute-core
-        run: cargo clippy --all-targets -- -D warnings
 
       # commit-action lists only unstaged files (`git ls-files --modified --others`),
       # so unstage everything earlier steps staged, including new files.
@@ -122,6 +119,11 @@ jobs:
       - name: Fail if lefthook failed
         if: steps.lefthook.outcome == 'failure'
         run: exit 1
+
+      - name: Run Rust Clippy
+        if: ${{ always() && !cancelled() }}
+        working-directory: compute-core
+        run: cargo clippy --all-targets -- -D warnings
 
   detect-changes:
     if: "!contains(github.event.head_commit.added, '.github/workflows/bootstrap.yml')"

@@ -293,16 +293,6 @@ jobs:
           GITHUB_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: lefthook run pre-commit --all-files
 
-{%- if type == 'rust' %}
-      - name: Run Rust Clippy
-        run: cargo clippy --all-targets -- -D warnings
-{%- endif %}
-{%- for pkg in rust_pkgs %}
-      - name: Run Rust Clippy ({{ pkg.name }})
-        working-directory: {{ pkg.name }}
-        run: cargo clippy --all-targets -- -D warnings
-{%- endfor %}
-
       # commit-action lists only unstaged files (`git ls-files --modified --others`),
       # so unstage everything earlier steps staged, including new files.
       # https://github.com/suzuki-shunsuke/commit-action/blob/06e3b49d4706498d325d29bd85adc82ecf2f5d8f/src/run.ts#L186-L188
@@ -320,6 +310,15 @@ jobs:
       - name: Fail if lefthook failed
         if: steps.lefthook.outcome == 'failure'
         run: exit 1
+{%- if has_rust %}
+
+      - name: Run Rust Clippy
+        if: {% raw %}${{ always() && !cancelled() }}{% endraw %}
+{%- if rust_pkgs | length > 0 %}
+        working-directory: {{ rust_pkgs[0].name }}
+{%- endif %}
+        run: cargo clippy --all-targets -- -D warnings
+{%- endif %}
 {%- if type == 'node' %}
 
 {% include 'template/.github/workflows/_partials/node-unit-tests.yml.jinja' %}

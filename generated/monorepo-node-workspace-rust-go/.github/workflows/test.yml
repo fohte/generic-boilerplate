@@ -98,9 +98,6 @@ jobs:
           LEFTHOOK_EXCLUDE: go-fmt
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: lefthook run pre-commit --all-files
-      - name: Run Rust Clippy (backend)
-        working-directory: backend
-        run: cargo clippy --all-targets -- -D warnings
 
       # commit-action lists only unstaged files (`git ls-files --modified --others`),
       # so unstage everything earlier steps staged, including new files.
@@ -119,6 +116,11 @@ jobs:
       - name: Fail if lefthook failed
         if: steps.lefthook.outcome == 'failure'
         run: exit 1
+
+      - name: Run Rust Clippy
+        if: ${{ always() && !cancelled() }}
+        working-directory: backend
+        run: cargo clippy --all-targets -- -D warnings
 
   # Build the unit-test matrix at runtime: branch protection pins the fixed-name
   # `unit-test` gate below, so the per-package legs are enumerated here instead.

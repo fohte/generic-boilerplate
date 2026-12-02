@@ -12,8 +12,8 @@ setup() {
   ! grep -q '^    cargo-clippy:' "$lefthook"
   grep -q '^    cargo-fmt:' "$lefthook"
   grep -qF 'run: cargo clippy --all-targets -- -D warnings' "$workflow"
-  grep -A 2 '^      - name: Run Rust Clippy (service)$' "$nested_workflow" | grep -q 'working-directory: service'
-  grep -A 2 '^      - name: Run Rust Clippy (service)$' "$nested_workflow" | grep -q 'run: cargo clippy --all-targets -- -D warnings'
+  grep -A 2 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -q 'working-directory: service'
+  grep -A 2 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -q 'run: cargo clippy --all-targets -- -D warnings'
 }
 
 @test "Go vet runs in CI and stays out of pre-commit" {
