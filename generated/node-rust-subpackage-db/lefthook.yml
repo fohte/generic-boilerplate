@@ -73,11 +73,6 @@ pre-commit:
       run: cargo fmt
       stage_fixed: true
 
-    cargo-clippy:
-      glob: '*.rs'
-      root: 'service/'
-      run: cargo clippy --all-targets -- -D warnings
-
 commit-msg:
   commands:
     commitlint:

@@ -27,7 +27,6 @@
 {%- for pkg in go_pkgs -%}
 {%- set suffix = '-' ~ pkg.name if has_multiple_go_pkgs else '' -%}
 {%- set _ = go_hook_names.append('go-fmt' ~ suffix) -%}
-{%- set _ = go_hook_names.append('go-vet' ~ suffix) -%}
 {%- endfor -%}
 {%- if has_db %}
 {%- set db_doc_paths = [] -%}
@@ -311,6 +310,15 @@ jobs:
       - name: Fail if lefthook failed
         if: steps.lefthook.outcome == 'failure'
         run: exit 1
+{%- if has_rust %}
+
+      - name: Run Rust Clippy
+        if: {% raw %}${{ !cancelled() && steps.lefthook.outcome != 'skipped' }}{% endraw %}
+{%- if rust_pkgs | length > 0 %}
+        working-directory: {{ rust_pkgs[0].name }}
+{%- endif %}
+        run: cargo clippy --all-targets -- -D warnings
+{%- endif %}
 {%- if type == 'node' %}
 
 {% include 'template/.github/workflows/_partials/node-unit-tests.yml.jinja' %}

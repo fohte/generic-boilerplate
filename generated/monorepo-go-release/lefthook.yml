@@ -73,11 +73,6 @@ pre-commit:
       root: 'provider-go/'
       run: test -z "$(gofmt -l .)"
 
-    go-vet:
-      glob: '*.go'
-      root: 'provider-go/'
-      run: go vet ./...
-
 commit-msg:
   commands:
     commitlint:

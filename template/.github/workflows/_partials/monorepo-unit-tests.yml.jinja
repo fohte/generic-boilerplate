@@ -348,11 +348,14 @@
 {%- endif %}
 {%- elif pkg.type == 'go' %}
 
-      - name: Run Go format and vet checks through lefthook
+      - name: Run Go format checks through lefthook
         run: |
           lefthook run pre-commit --all-files \
-            --command {{ 'go-fmt-' ~ pkg.name if has_multiple_go_pkgs else 'go-fmt' }} \
-            --command {{ 'go-vet-' ~ pkg.name if has_multiple_go_pkgs else 'go-vet' }}
+            --command {{ 'go-fmt-' ~ pkg.name if has_multiple_go_pkgs else 'go-fmt' }}
+
+      - name: Run Go vet
+        working-directory: {{ pkg.name }}
+        run: go vet ./...
 
       - name: Run Go tests
         working-directory: {{ pkg.name }}
