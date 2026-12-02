@@ -13,9 +13,9 @@ setup() {
   ! grep -q '^    cargo-clippy:' "$lefthook"
   grep -q '^    cargo-fmt:' "$lefthook"
   grep -qF 'run: cargo clippy --all-targets -- -D warnings' "$workflow"
-  grep -A 1 '^      - name: Run Rust Clippy$' "$workflow" | grep -qF 'steps.cargo_fetch_root.outcome'
+  grep -A 1 '^      - name: Run Rust Clippy$' "$workflow" | grep -qF 'steps.lefthook.outcome !='
   grep -A 3 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -q 'working-directory: service'
-  grep -A 3 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -qF 'steps.cargo_fetch_first_rust_pkg.outcome'
+  grep -A 1 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -qF 'steps.lefthook.outcome !='
   grep -A 3 '^      - name: Run Rust Clippy$' "$nested_workflow" | grep -q 'run: cargo clippy --all-targets -- -D warnings'
 
   unstage_line="$(grep -nF 'name: Unstage changes for commit-action' "$workflow" | cut -d: -f1)"
