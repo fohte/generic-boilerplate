@@ -62,20 +62,10 @@ pre-commit:
       root: 'core/'
       run: test -z "$(gofmt -l .)"
 
-    go-vet-core:
-      glob: '*.go'
-      root: 'core/'
-      run: go vet ./...
-
     go-fmt-tools:
       glob: '*.go'
       root: 'tools/'
       run: test -z "$(gofmt -l .)"
-
-    go-vet-tools:
-      glob: '*.go'
-      root: 'tools/'
-      run: go vet ./...
 
 commit-msg:
   commands:

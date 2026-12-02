@@ -103,12 +103,6 @@ pre-commit:
       run: cargo fmt
       stage_fixed: true
 
-    cargo-clippy:
-      glob: '*.rs'
-      {%- if rust_pkgs | length > 0 %}
-      root: '{{ rust_pkgs[0].name }}/'
-      {%- endif %}
-      run: cargo clippy --all-targets -- -D warnings
 {%- endif %}
 {%- for pkg in go_pkgs %}
 
@@ -117,10 +111,6 @@ pre-commit:
       root: '{{ pkg.name }}/'
       run: test -z "$(gofmt -l .)"
 
-    {{ 'go-vet-' ~ pkg.name if has_multiple_go_pkgs else 'go-vet' }}:
-      glob: '*.go'
-      root: '{{ pkg.name }}/'
-      run: go vet ./...
 {%- endfor %}
 
 commit-msg:

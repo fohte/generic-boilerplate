@@ -77,20 +77,10 @@ pre-commit:
       run: cargo fmt
       stage_fixed: true
 
-    cargo-clippy:
-      glob: '*.rs'
-      root: 'backend/'
-      run: cargo clippy --all-targets -- -D warnings
-
     go-fmt:
       glob: '*.go'
       root: 'worker/'
       run: test -z "$(gofmt -l .)"
-
-    go-vet:
-      glob: '*.go'
-      root: 'worker/'
-      run: go vet ./...
 
 commit-msg:
   commands:

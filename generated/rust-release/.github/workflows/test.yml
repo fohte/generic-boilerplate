@@ -74,6 +74,8 @@ jobs:
           # the 60 req/h unauthenticated limit shared per IP and fails on CI.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: lefthook run pre-commit --all-files
+      - name: Run Rust Clippy
+        run: cargo clippy --all-targets -- -D warnings
 
       # commit-action lists only unstaged files (`git ls-files --modified --others`),
       # so unstage everything earlier steps staged, including new files.
