@@ -293,13 +293,15 @@ jobs:
           GITHUB_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: lefthook run pre-commit --all-files
 
-{%- if has_rust %}
+{%- if type == 'rust' %}
       - name: Run Rust Clippy
-{%- if rust_pkgs | length > 0 and rust_pkgs[0].name != '.' %}
-        working-directory: {{ rust_pkgs[0].name }}
-{%- endif %}
         run: cargo clippy --all-targets -- -D warnings
 {%- endif %}
+{%- for pkg in rust_pkgs %}
+      - name: Run Rust Clippy ({{ pkg.name }})
+        working-directory: {{ pkg.name }}
+        run: cargo clippy --all-targets -- -D warnings
+{%- endfor %}
 
       # commit-action lists only unstaged files (`git ls-files --modified --others`),
       # so unstage everything earlier steps staged, including new files.

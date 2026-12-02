@@ -132,7 +132,7 @@ jobs:
           LEFTHOOK_EXCLUDE: go-fmt
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: lefthook run pre-commit --all-files
-      - name: Run Rust Clippy
+      - name: Run Rust Clippy (backend)
         working-directory: backend
         run: cargo clippy --all-targets -- -D warnings
 
