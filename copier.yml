@@ -248,7 +248,6 @@ repo_language:
   choices:
     - en
     - ja
-  default: '{% if is_public %}en{% else %}ja{% endif %}'
   help: Primary language for repository documentation
 
 # release-please settings
