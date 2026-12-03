@@ -12,7 +12,7 @@ setup_file() {
   git -C "$TEMPLATE_REPO" config user.email "bats@example.invalid"
   cp "$REPO_ROOT/copier.yml" "$TEMPLATE_REPO/copier.yml"
   git -C "$TEMPLATE_REPO" add copier.yml
-  git -C "$TEMPLATE_REPO" commit --quiet -m "test: require repository language"
+  git -C "$TEMPLATE_REPO" commit --allow-empty --quiet -m "test: require repository language"
   CURRENT_REF=$(git -C "$TEMPLATE_REPO" rev-parse HEAD)
 
   export REPO_ROOT TEST_ROOT TEMPLATE_REPO CURRENT_REF
