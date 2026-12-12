@@ -57,6 +57,13 @@ When `error_tracking` or `is_web_app` is enabled, call `captureWithFingerprint` 
 
 Catch the exception, wrap it in the boundary-specific subclass, and rethrow it — `no-restricted-syntax` bans `try`/`throw` as separate selectors, so both the `try` and the `throw` need their own `eslint-disable-next-line no-restricted-syntax` comment explaining why.
 
+## Designer-led UI changes
+
+Check whether this repository has a designer by checking whether its directory exists in `fohte/designs` on `origin/HEAD`:
+`git -C ~/ghq/github.com/fohte/designs ls-tree -d --name-only origin/HEAD "<repo>/"`
+
+In repositories with a designer, do not implement a change that affects anything visible on screen (copy, keyboard guidance, input or button shapes, layout, colors, or status indicators) until the corresponding artboard is merged in `fohte/designs`. Match the implementation to the artboard in `<repo>/<app>/screens/project/`. If the post-change screen is not shown in a merged artboard, stop implementation and have the design prepared first.
+
 ## Storybook
 
 ### Write a story for every presentational component
