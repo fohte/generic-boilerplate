@@ -59,10 +59,13 @@ Catch the exception, wrap it in the boundary-specific subclass, and rethrow it â
 
 ## Designer-led UI changes
 
-Check whether this repository has a designer by checking whether its directory exists in `fohte/designs` on `origin/HEAD`:
-`git -C ~/ghq/github.com/fohte/designs ls-tree -d --name-only origin/HEAD "<repo>/"`
+If `~/ghq/github.com/fohte/designs` is not cloned, treat this repository as having no designer; otherwise, fetch its latest refs and check whether its directory exists in `origin/HEAD`:
+`git -C ~/ghq/github.com/fohte/designs fetch --quiet origin || true`
+`git -C ~/ghq/github.com/fohte/designs ls-tree -d --name-only origin/HEAD "sample-project/"`
 
-In repositories with a designer, do not implement a change that affects anything visible on screen (copy, keyboard guidance, input or button shapes, layout, colors, or status indicators) until the corresponding artboard is merged in `fohte/designs`. Match the implementation to the artboard in `<repo>/<app>/screens/project/`. If the post-change screen is not shown in a merged artboard, stop implementation and have the design prepared first.
+If the fetch fails, continue with the existing `origin/HEAD`; if `ls-tree` fails, treat designer status as unknown, stop UI implementation, and report the error.
+
+In repositories with a designer, do not implement a change that affects anything visible on screen (copy, keyboard guidance, input or button shapes, layout, colors, or status indicators) until the corresponding artboard is merged in `fohte/designs`. Match the implementation to the artboard in `sample-project/<app>/screens/project/`. If the post-change screen is not shown in a merged artboard, stop implementation and have the design prepared first.
 
 ## Storybook
 
