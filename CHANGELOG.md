@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.18](https://github.com/fohte/generic-boilerplate/compare/v0.11.17...v0.11.18) (2026-12-22)
+
+
+### Features
+
+* **template:** require artboards for UI changes ([#808](https://github.com/fohte/generic-boilerplate/issues/808)) ([468d335](https://github.com/fohte/generic-boilerplate/commit/468d335034be4f24d5a8a844d37bebc3c97bac06))
+
+
+### Bug Fixes
+
+* **copier:** require explicit language selection ([#805](https://github.com/fohte/generic-boilerplate/issues/805)) ([49c7d04](https://github.com/fohte/generic-boilerplate/commit/49c7d04f7d515fe9148ef02bd392ef6fa1d0d041))
+* **lefthook:** run the pinned betterleaks version ([#809](https://github.com/fohte/generic-boilerplate/issues/809)) ([574deef](https://github.com/fohte/generic-boilerplate/commit/574deefd4b4e8c4e3b9e9764da2c694126f0b0d2))
+
 ## [0.11.17](https://github.com/fohte/generic-boilerplate/compare/v0.11.16...v0.11.17) (2026-12-02)
 
 
