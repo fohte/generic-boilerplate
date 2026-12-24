@@ -106,11 +106,11 @@ The script compares line by line, so a line whose value or notation changed is a
 For the remaining lines, the delegating session (never a delegate) may release the hold and merge without asking the user, only after confirming both of the following for **every** line listed for the PR:
 
 - The repo-specific setting or dependency the line expressed is still in the PR head, and you can point to where (file and line)
-- The only difference is a value or notation that follows the template change (e.g. `"src/a.ts"` became `"src/a.ts!"` for a new CI check)
+- The only difference is a value or notation that follows the template change (e.g. `"src/a.ts"` became `"src/a.ts!"` for a new CI check). A value the repo chose that the template's value simply replaced (e.g. `runs-on: self-hosted` became `runs-on: ubuntu-slim`) is a loss
 
 If any line fails either condition or cannot be judged, leave the PR held, show the user the file and lines, and let them decide.
 
-To release, once the other MERGE-READY conditions in Step 6 are met, run `gh pr ready <number> -R fohte/<repo>` and then `gh pr merge <number> -R fohte/<repo> --squash --auto`. Each `LOST` run of the script holds the PR again, so release after the last run.
+To release, once the other MERGE-READY conditions in Step 6 are met, run `gh pr ready <number> -R fohte/<repo>` and then `gh pr merge <number> -R fohte/<repo> --squash --auto`. Each `LOST` run of the script holds the PR again, so release after the last run. Then confirm `state == "MERGED"` as in protocol step 4 before reporting the PR as merged.
 
 ## Step 4: Auto-merge version-only PRs
 
