@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.21](https://github.com/fohte/generic-boilerplate/compare/v0.11.20...v0.11.21) (2026-12-25)
+
+
+### Bug Fixes
+
+* **template:** adapt secret scan to betterleaks v2 ([#815](https://github.com/fohte/generic-boilerplate/issues/815)) ([dae0775](https://github.com/fohte/generic-boilerplate/commit/dae0775a87c42ddd5ee477905531468d630d0977))
+
 ## [0.11.20](https://github.com/fohte/generic-boilerplate/compare/v0.11.19...v0.11.20) (2026-12-25)
 
 
