@@ -38,7 +38,9 @@ pre-commit:
     betterleaks:
       # `mise x betterleaks` does not match the `github:betterleaks/betterleaks`
       # pin and installs the latest release instead.
-      run: mise x -- betterleaks git --pre-commit --redact --staged --verbose
+      # pipefail keeps a failing `git diff` from passing as an empty one, and
+      # --analyze=false --validate=false keep found secrets from being sent out.
+      run: mise x -- bash -o pipefail -c 'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact --analyze=false --validate=false'
 
     copier-src-path:
       glob: '.copier-answers.yml'
