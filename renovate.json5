@@ -8,7 +8,16 @@
   ],
   // template/ contains Copier templates (*.jinja), not actual project files
   ignorePaths: ['template/**'],
+  // Non-major updates are unlimited so that PRs waiting on a human decision
+  // cannot stop them.
+  prConcurrentLimit: 0,
   packageRules: [
+    // Renovate compares this against all open Renovate PRs, not only majors.
+    {
+      matchUpdateTypes: ['major'],
+      prConcurrentLimit: 5,
+    },
+
     // generic-boilerplate manages Copier templates, so package updates here
     // should propagate to all downstream repos via semantic version bumps.
     //
