@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.22](https://github.com/fohte/generic-boilerplate/compare/v0.11.21...v0.11.22) (2026-12-25)
+
+
+### Dependencies
+
+* **ci:** update copier-update-action to v0.1.8 ([#817](https://github.com/fohte/generic-boilerplate/issues/817)) ([56da185](https://github.com/fohte/generic-boilerplate/commit/56da1856fa733f37e1cd1fb9b51554ce65c6f29e))
+
 ## [0.11.21](https://github.com/fohte/generic-boilerplate/compare/v0.11.20...v0.11.21) (2026-12-25)
 
 
