@@ -10,6 +10,15 @@ setup() {
   export MISE_CACHE_DIR="$BATS_TEST_TMPDIR/cache"
   export MISE_STATE_DIR="$BATS_TEST_TMPDIR/state"
   export MISE_OFFLINE=1
+
+  # Stands in for the latest release, which a tool name without a pin resolves to.
+  link_fake_betterleaks betterleaks 0.0.0
+
+  git init -q "$BATS_TEST_TMPDIR/project"
+  cd "$BATS_TEST_TMPDIR/project"
+  echo staged-line > file
+  git add file
+  echo unstaged-line >> file
 }
 
 # Registers version $2 of tool $1 with a betterleaks that prints that version,
@@ -23,25 +32,25 @@ link_fake_betterleaks() {
   mise link --force "$1@$2" "$dir"
 }
 
-@test "betterleaks pre-commit hook scans the staged diff with the pinned version" {
-  local project pin version run_command
+# Pins the betterleaks of project $1 in the current directory and sets $version
+# and $run_command to its pin and hook command.
+use_project() {
+  local pin
 
-  # Stands in for the latest release, which a tool name without a pin resolves to.
-  link_fake_betterleaks betterleaks 0.0.0
-  git init -q "$BATS_TEST_TMPDIR/project"
-  cd "$BATS_TEST_TMPDIR/project"
-  echo staged-line > file
-  git add file
-  echo unstaged-line >> file
+  pin="$(grep '^"github:betterleaks/betterleaks" = ' "$1/.mise.toml")"
+  version="$(cut -d'"' -f4 <<< "$pin")"
+  link_fake_betterleaks github:betterleaks/betterleaks "$version"
+  # Only the pin, so that mise does not look for the project's other tools.
+  printf '[tools]\n%s\n' "$pin" > .mise.toml
+
+  run_command="$(sed -n '/^    betterleaks:$/,/^      run:/s/^      run: //p' "$1/lefthook.yml")"
+}
+
+@test "betterleaks pre-commit hook scans the staged diff with the pinned version" {
+  local project version run_command
 
   for project in "$REPO_ROOT" "$REPO_ROOT"/generated/*; do
-    pin="$(grep '^"github:betterleaks/betterleaks" = ' "$project/.mise.toml")"
-    version="$(cut -d'"' -f4 <<< "$pin")"
-    link_fake_betterleaks github:betterleaks/betterleaks "$version"
-    # Only the pin, so that mise does not look for the project's other tools.
-    printf '[tools]\n%s\n' "$pin" > .mise.toml
-
-    run_command="$(sed -n '/^    betterleaks:$/,/^      run:/s/^      run: //p' "$project/lefthook.yml")"
+    use_project "$project"
 
     run bash -c "$run_command"
     echo "$project: pinned=$version status=$status output=$output"
@@ -50,9 +59,19 @@ link_fake_betterleaks() {
     [ "${lines[1]}" = "stdin --git-diff --redact --analyze=false --validate=false" ]
     grep -qx '+staged-line' <<< "$output"
     [[ "$output" != *unstaged-line* ]]
+  done
+}
 
-    # A failing `git diff` must fail the hook.
+@test "betterleaks pre-commit hook fails when git diff fails" {
+  local project version run_command
+
+  for project in "$REPO_ROOT" "$REPO_ROOT"/generated/*; do
+    use_project "$project"
+
     GIT_DIR="$BATS_TEST_TMPDIR/missing" run bash -c "$run_command"
+    echo "$project: status=$status output=$output"
+    # The fake ran and succeeded, so the failure comes from `git diff`.
+    [[ "$output" == *"$version"* ]]
     [ "$status" -ne 0 ]
   done
 }
