@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.20](https://github.com/fohte/generic-boilerplate/compare/v0.11.19...v0.11.20) (2026-12-25)
+
+
+### Bug Fixes
+
+* **template:** run PR labeler on public repos ([#813](https://github.com/fohte/generic-boilerplate/issues/813)) ([7c9f5a7](https://github.com/fohte/generic-boilerplate/commit/7c9f5a7a342db583ee1a24ff674bdcb0aeb4e6f2))
+
 ## [0.11.19](https://github.com/fohte/generic-boilerplate/compare/v0.11.18...v0.11.19) (2026-12-25)
 
 
