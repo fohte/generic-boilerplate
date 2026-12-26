@@ -217,7 +217,7 @@ jobs:
           # body below should describe it as such instead.
           if [ "${BACKFILL_NEEDED}" = "true" ] &&
             [ "${has_changes}" = "true" ] &&
-            ! git diff --cached --name-only | grep -qvE '^(\.copier-answers\.yml|\.github/chainguard/.*\.sts\.yaml)$'; then
+            ! grep -qvE '^(\.copier-answers\.yml|\.github/chainguard/.*\.sts\.yaml)$' < <(git diff --cached --name-only); then
             echo "is-backfill-only=true" >> "$GITHUB_OUTPUT"
           else
             echo "is-backfill-only=false" >> "$GITHUB_OUTPUT"
@@ -466,10 +466,10 @@ jobs:
             gh pr merge --disable-auto "${pr_url}" || true
           elif OUTPUT=$(gh pr merge --auto --squash "${pr_url}" 2>&1); then
             echo "$OUTPUT"
-          elif echo "$OUTPUT" | grep -q "clean status"; then
+          elif grep -q "clean status" <<<"$OUTPUT"; then
             echo "$OUTPUT"
             gh pr merge --squash "${pr_url}" || echo "Direct merge failed. Leaving PR open."
-          elif echo "$OUTPUT" | grep -q "auto-merge is not enabled"; then
+          elif grep -q "auto-merge is not enabled" <<<"$OUTPUT"; then
             echo "$OUTPUT"
             gh pr merge --squash "${pr_url}" || echo "Direct merge failed (likely due to pending checks). Leaving PR open."
           else
