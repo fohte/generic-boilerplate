@@ -30,14 +30,14 @@ jq --arg provider "$provider_name" '.dependencies[$provider] = "workspace:*"' \
   "$seed/frontend/package.json" > "$TEMP_ROOT/frontend-package.json"
 mv "$TEMP_ROOT/frontend-package.json" "$seed/frontend/package.json"
 
-if find "$seed" -name node_modules -type d -print -quit | grep -q .; then
+if grep -q . < <(find "$seed" -name node_modules -type d -print -quit); then
   echo "node_modules existed before lockfile generation" >&2
   exit 1
 fi
 
 (cd "$seed" && pnpm install --lockfile-only --ignore-scripts)
 
-if find "$seed" -name node_modules -type d -print -quit | grep -q .; then
+if grep -q . < <(find "$seed" -name node_modules -type d -print -quit); then
   echo "lockfile-only install created node_modules" >&2
   exit 1
 fi
@@ -46,7 +46,7 @@ while IFS=$'\t' read -r name command; do
   workspace="$TEMP_ROOT/$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
   cp -R "$seed" "$workspace"
 
-  if find "$workspace" -name node_modules -type d -print -quit | grep -q .; then
+  if grep -q . < <(find "$workspace" -name node_modules -type d -print -quit); then
     echo "node_modules existed before $name install" >&2
     exit 1
   fi

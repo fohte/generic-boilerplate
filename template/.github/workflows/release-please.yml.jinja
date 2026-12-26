@@ -68,7 +68,7 @@ jobs:
           if OUTPUT=$(gh pr merge "$PR_NUMBER" --squash --auto -R "{% raw %}${{ github.repository }}{% endraw %}" 2>&1); then
             echo "$OUTPUT"
             echo "Auto-merge enabled successfully"
-          elif echo "$OUTPUT" | grep -q "clean status"; then
+          elif grep -q "clean status" <<<"$OUTPUT"; then
             echo "$OUTPUT"
             echo "PR is in clean status, merging directly"
             gh pr merge "$PR_NUMBER" --squash -R "{% raw %}${{ github.repository }}{% endraw %}"
