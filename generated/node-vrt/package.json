@@ -52,7 +52,7 @@
     "eslint-plugin-storybook": "10.6.7",
     "knip": "6.46.1",
     "playwright": "1.65.1",
-    "prettier": "3.9.9",
+    "prettier": "3.10.3",
     "reg-publish-s3-plugin": "0.14.4",
     "reg-simple-keygen-plugin": "0.14.2",
     "reg-suit": "0.14.5",
