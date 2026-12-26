@@ -9,10 +9,10 @@ Validate generic-boilerplate update PRs created by the `boilerplate-update.yml` 
 
 ## Merge policy (read before doing anything)
 
-- **No PR merges before `scripts/detect-content-loss` reports `OK` for it.** The migrated workflow runs the check before arming auto-merge; run it manually for PRs created by an older workflow version. copier leaves no conflict marker when a template update silently drops repo-specific content (e.g. v0.11.2 wiped repo-specific `CLAUDE.md` sections in 6 repos), so neither the marker check nor CI catches it. The script is mechanical: do not substitute reading the diff.
-- **MERGE-READY PRs are merged.** Once a PR is validated as MERGE-READY (no conflict markers + CI pass + `detect-content-loss` `OK` + changes correctly propagated), merge it with `gh pr merge --squash --auto`. No per-PR user confirmation is required.
+- **No PR merges before `scripts/detect-content-loss` reports `OK` for it**, except under "Releasing a `LOST` hold" (Step 3). The migrated workflow runs the check before arming auto-merge; run it manually for PRs created by an older workflow version. copier leaves no conflict marker when a template update silently drops repo-specific content (e.g. v0.11.2 wiped repo-specific `CLAUDE.md` sections in 6 repos), so neither the marker check nor CI catches it. The script is mechanical: do not substitute reading the diff for running it.
+- **MERGE-READY PRs are merged.** Once a PR is validated as MERGE-READY (no conflict markers + CI pass + `detect-content-loss` `OK` or a releasable `LOST` + changes correctly propagated), merge it with `gh pr merge --squash --auto` (a releasable `LOST` is merged as that section describes). No per-PR user confirmation is required.
 - `scripts/auto-merge-boilerplate-prs` in Step 4 is the fast path for the version-only case: it batch-merges PRs whose diff shape is pre-validated (only `_commit` bumps), skipping the per-PR validation that Steps 5-6 perform.
-- NEEDS-INTERVENTION PRs are merged only after their conflicts are resolved. When a `/delegate-claude` delegate finishes resolving conflicts, the delegate executes Step 7's "CI watch and merge protocol" (it cannot stop at scheduling `--auto` -- it must observe CI to completion and confirm `state == "MERGED"`).
+- NEEDS-INTERVENTION PRs are merged only after their conflicts are resolved. When a `/delegate-claude` delegate finishes resolving conflicts, the delegate executes Step 7's "CI watch and merge protocol" (it cannot stop at scheduling `--auto` -- it must observe CI to completion and confirm `state == "MERGED"`, unless protocol step 3 stops on a hold).
 
 ## Overall Flow
 
@@ -22,7 +22,7 @@ Validate generic-boilerplate update PRs created by the `boilerplate-update.yml` 
 4. **Auto-merge version-only PRs**: Run `scripts/auto-merge-boilerplate-prs` for trivial PRs left over after Step 3 (a fallback path; `boilerplate-update.yml` already auto-merges most of these itself)
 5. **Validate remaining PRs**: Review diff, CI status for PRs with actual template changes
 6. **Report and merge**: Merge MERGE-READY PRs; present the NEEDS-INTERVENTION list to the user
-7. **Delegate template application**: Delegate via `/delegate-claude` for NEEDS-INTERVENTION PRs. Each delegate fixes conflicts, pushes, then executes the CI watch and merge protocol (Step 7) end to end until the PR reaches `state == "MERGED"`
+7. **Delegate template application**: Delegate via `/delegate-claude` for NEEDS-INTERVENTION PRs. Each delegate fixes conflicts, pushes, then executes the CI watch and merge protocol (Step 7) end to end until the PR reaches `state == "MERGED"` or a hold stops it
 
 ## Step 1: Understand generic-boilerplate changes
 
@@ -89,15 +89,34 @@ scripts/detect-content-loss <repo1> <repo2>
 
 For each open update PR, the script renders the template version the repo is currently on, and reports every removed line that the template did not own (repo-specific content) and that the PR does not add back anywhere. Template-owned lines, moves to another file, and conflict markers that keep the old side are not reported, so template-body churn does not trip it. Files the template does not render (lockfiles, etc.) and `.copier-answers.yml` are ignored. Dotted versions (3+ parts), full commit SHAs, and a trailing comma are masked when matching against the template, so a repo-specific version pin on a key the template also manages is overwritten without being reported. Logic: `scripts/find-lost-lines`.
 
-| Result       | Meaning                                                  | Action                                                                       |
-| ------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `OK`         | No repo-specific line was dropped                        | Continue                                                                     |
-| `LOST`       | Repo-specific lines were dropped (file and lines listed) | Held by the script. NEEDS-INTERVENTION regardless of conflict markers and CI |
-| `UNVERIFIED` | The diff or old template render could not be obtained    | Held by the script (fail closed). Retry; if it persists, treat as `LOST`     |
+| Result       | Meaning                                                  | Action                                                                      |
+| ------------ | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `OK`         | No repo-specific line was dropped                        | Continue                                                                    |
+| `LOST`       | Repo-specific lines were dropped (file and lines listed) | Held by the script. Follow "Releasing a `LOST` hold"                        |
+| `UNVERIFIED` | The diff or old template render could not be obtained    | Held by the script (fail closed). Retry; stays held until a run prints `OK` |
 
-"Held" means auto-merge is disabled and the PR is converted to draft. A held PR is released only by the delegate in Step 7 after `scripts/detect-content-loss <repo>` prints `OK` for it. If the listed lines look like a false positive, do not release the PR on your own judgment: show the file and lines to the user and let them decide.
+"Held" means auto-merge is disabled and the PR is converted to draft. A held PR is released only by the delegate in Step 7 after `scripts/detect-content-loss <repo>` prints `OK` for it, or by the delegating session as described in "Releasing a `LOST` hold".
 
-After the update PR that carries the new workflow merges, the content-loss gate runs on both the weekly cron and `workflow_dispatch` paths. A held PR remains a draft until its missing lines are restored and the check reports `OK`.
+After the update PR that carries the new workflow merges, the content-loss gate runs on both the weekly cron and `workflow_dispatch` paths.
+
+### Releasing a `LOST` hold
+
+The script compares line by line, so a line whose value or notation changed is also reported. A line that can be restored without changing behavior or undoing a template change is restored so that the script prints `OK` (Step 7). A `LOST` that still has such a line is not releasable.
+
+Otherwise, the delegating session (never a delegate) may release the hold and merge without asking the user, only after confirming both of the following for **every** line listed for the PR:
+
+- The repo-specific setting or dependency the line expressed is still in effect for the same target (job, package, tool, etc.) in the PR head, and you can point to where (file and line). The same text under another target, or in a file nothing reads anymore, does not count
+- The only difference is a value or notation that follows the template change (e.g. `"src/a.ts"` became `"src/a.ts!"` for a new CI check). A value the repo chose that the template's value simply replaced (e.g. `runs-on: self-hosted` became `runs-on: ubuntu-slim`) is a loss
+
+If any line fails either condition or cannot be judged, leave the PR held, show the user the file and lines, and let them decide.
+
+To release, once the other MERGE-READY conditions in Step 6 are met:
+
+1. Note the head SHA (`gh pr view <number> -R fohte/<repo> --json headRefOid -q .headRefOid`) before the last run of the script, and check the lines against that commit. Each `LOST` run holds the PR again, so release after the last run
+2. Run `gh pr ready <number> -R fohte/<repo>`
+3. Right before merging, confirm `headRefOid` is unchanged. If it changed, start over from Step 5 and then this list
+4. Merge with `a gh pr-merge <number> -R fohte/<repo>` (an agent session can run it only in vibe mode). If the merge is refused, do not substitute another command: report it to the user
+5. Confirm `state == "MERGED"` as in protocol step 4 before reporting the PR as merged
 
 ## Step 4: Auto-merge version-only PRs
 
@@ -159,10 +178,10 @@ If CI is failing, review logs to identify the cause.
 
 Evaluate each PR against these criteria:
 
-- **MERGE-READY**: No conflict markers + CI pass + `detect-content-loss` `OK` + changes correctly propagated
-- **NEEDS-INTERVENTION**: Conflict markers present, `detect-content-loss` reported `LOST` / `UNVERIFIED`, or propagation issues detected
+- **MERGE-READY**: No conflict markers + CI pass + `detect-content-loss` `OK` or a releasable `LOST` ("Releasing a `LOST` hold") + changes correctly propagated
+- **NEEDS-INTERVENTION**: Conflict markers present, `detect-content-loss` reported `UNVERIFIED` or a `LOST` that is not releasable, or propagation issues detected
 
-Report results in a table. Re-run `scripts/detect-content-loss` right before merging (the branch may have been force-pushed since Step 3), then **merge MERGE-READY PRs** with `gh pr merge --squash --auto`. Proceed to Step 7 only for NEEDS-INTERVENTION PRs, and only after the user confirms delegation.
+Report results in a table. For each `LOST` merged without asking the user (including one a delegate reported back), the table lists every line and the reason: where it lives now and what changed. Re-run `scripts/detect-content-loss` right before merging (the branch may have been force-pushed since Step 3), then **merge MERGE-READY PRs** with `gh pr merge --squash --auto` (for a releasable `LOST`, check the lines from this run and follow the release commands). Proceed to Step 7 only for NEEDS-INTERVENTION PRs, and only after the user confirms delegation.
 
 ## Step 7: Delegate template application
 
@@ -192,7 +211,7 @@ Include the following in the delegation prompt:
 - Issues found during validation (conflict markers, incorrect parameter values, missing files, etc.)
 - Repository-specific customizations to preserve (e.g., repo-specific dependencies, local settings)
 - Context for resolution decisions (e.g., lefthook-config referencing itself remotely is inappropriate)
-- The `detect-content-loss` output for the PR (`LOST` files and lines), if any. Tell the delegate to restore every listed line into the file that now owns that content (e.g. append to `AGENTS.md` when `CLAUDE.md` became a symlink), not to drop any
+- The `detect-content-loss` output for the PR (`LOST` files and lines), if any. Tell the delegate to handle them as in step 3 of the CI watch and merge protocol, restoring into the file that now owns the content (e.g. append to `AGENTS.md` when `CLAUDE.md` became a symlink)
 
 ### Conflict resolution rule: do NOT blindly choose `after updating` (always include in prompt)
 
@@ -225,7 +244,7 @@ The delegate may need to run `copier update --trust`. Always include these notes
 
 1. **Watch every check to completion.** After pushing, run `gh pr checks <number> -R fohte/<repo> --watch --fail-fast=false` and wait until it exits. Then re-run `gh pr checks <number> -R fohte/<repo>` (without `--watch`) and read every row with your own eyes -- do not infer. Every row must be `pass` or `skipping` (path-filtered jobs and neutral conclusions are acceptable); any `pending` / `queued` / `in_progress` row means step 1 is not done yet; any `fail` row blocks merge
 2. **On any failure, debug and re-push.** If any row is `fail`, run `gh run view <run-id> -R fohte/<repo> --log-failed` (find the failing run id in the `gh pr checks` output) to read the failure, fix the cause, commit, push, and return to step 1. Repeat until step 1 shows only `pass` / `skipping`
-3. **Only then enable auto-merge.** Once step 1's non-watch output shows only `pass` / `skipping`, run `~/ghq/github.com/fohte/generic-boilerplate/scripts/detect-content-loss <repo>` and confirm it prints `OK` for this PR. `LOST` / `UNVERIFIED` (the script holds the PR by disabling auto-merge and converting it to draft) means repo-specific lines are still missing: restore them, commit, push, and return to step 1. If the listed lines look like a false positive, do not release the PR yourself: stop and report the file and lines to the delegator. With `OK`, run `gh pr ready <number> -R fohte/<repo>` unconditionally -- PRs created by `copier-update-action` with unresolved conflicts start as draft, and `gh pr merge` fails on a draft PR with `GraphQL: Pull Request is still a draft (mergePullRequest)`. `gh pr ready` on a PR that is already ready exits `0` (it just prints a notice to stderr), so no upfront `isDraft` check is needed. Then run `gh pr merge <number> -R fohte/<repo> --squash --auto`
+3. **Only then enable auto-merge.** Once step 1's non-watch output shows only `pass` / `skipping`, run `~/ghq/github.com/fohte/generic-boilerplate/scripts/detect-content-loss <repo>` and confirm it prints `OK` for this PR. On `LOST` / `UNVERIFIED` the script holds the PR by disabling auto-merge and converting it to draft. For `LOST`, restore every line whose setting or dependency is no longer in effect for the same target (job, package, tool, etc.) in the PR head, and every line that can be restored without changing behavior or undoing a template change, then commit, push, and return to step 1. A value the repo chose that the template's value simply replaced (e.g. `runs-on: self-hosted` became `runs-on: ubuntu-slim`) is no longer in effect: restore it, even though that undoes the template's value. If there is nothing left for you to restore and any `LOST` line remains for whatever reason, or `UNVERIFIED` persists after a retry, do not release the PR yourself: stop and report the file, the lines, and where each one lives now (if anywhere) to the delegator. With `OK`, run `gh pr ready <number> -R fohte/<repo>` unconditionally -- PRs created by `copier-update-action` with unresolved conflicts start as draft, and `gh pr merge` fails on a draft PR with `GraphQL: Pull Request is still a draft (mergePullRequest)`. `gh pr ready` on a PR that is already ready exits `0` (it just prints a notice to stderr), so no upfront `isDraft` check is needed. Then run `gh pr merge <number> -R fohte/<repo> --squash --auto`
 4. **Confirm the PR is MERGED.** Run `gh pr view <number> -R fohte/<repo> --json state,mergedAt` and verify `state == "MERGED"`. If it is still `OPEN`, the merge has not happened -- wait and re-check, or investigate why auto-merge did not fire (branch protection, required reviews, mergeability). Do not report completion until `state == "MERGED"`
 
 Reporting completion with only step 3 done (auto-merge scheduled but CI never observed and `MERGED` never confirmed) is a violation of this protocol.
@@ -237,10 +256,10 @@ The latest generic-boilerplate template (v<latest>) is correctly applied to the 
 - All copier conflict markers are resolved
 - Template parameters in `.copier-answers.yml` match the repo's actual usage (e.g., `is_web_app: true` if the repo runs a long-running HTTP server)
 - All expected template-generated files are present and correct
-- Repository-specific customizations are preserved: `scripts/detect-content-loss <repo>` prints `OK`
+- Repository-specific customizations are preserved: `scripts/detect-content-loss <repo>` prints `OK`, or the remaining `LOST` lines are reported as in protocol step 3
 - Syntax checks pass (e.g., `jq .` for JSON, appropriate tools for TOML/YAML)
 - Commit and push (no new PR needed; push to the existing PR branch)
-- Execute the **CI watch and merge protocol** above end to end -- the PR must reach `state == "MERGED"` before reporting completion
+- Execute the **CI watch and merge protocol** above end to end -- the PR must reach `state == "MERGED"` before reporting completion, unless step 3 stops on a hold
 
 ### Delegation prompt checklist
 
@@ -249,4 +268,4 @@ Every delegation prompt must explicitly state all of the following so the child 
 1. **Conflict resolution rule** -- copy the "do NOT blindly choose `after updating`" section _verbatim_
 2. **copier update notes** -- copy the "copier update notes" section _verbatim_ (clean tree, node_modules workaround, partial-state reset)
 3. **CI watch and merge protocol** -- copy the "CI watch and merge protocol" section _verbatim_, including the four numbered steps and the "violation" sentence. Do not summarize as "wait for CI and merge"; the explicit `gh pr checks --watch` / `gh run view --log-failed` / `gh pr ready` / `gh pr view --json state` commands and the all-SUCCESS / `MERGED` confirmation requirements must appear in the prompt
-4. **Completion report format**: PR URL, the final `state` from `gh pr view --json state` (must be `MERGED`), a summary of conflicts resolved and CI failures fixed, and any follow-ups the user needs to be aware of
+4. **Completion report format**: PR URL, the final `state` from `gh pr view --json state` (must be `MERGED`, unless protocol step 3 stopped on a hold), a summary of conflicts resolved and CI failures fixed, and any follow-ups the user needs to be aware of
