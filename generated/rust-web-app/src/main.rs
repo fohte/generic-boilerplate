@@ -2,7 +2,7 @@ use fohte_service_kit::sentry;
 use tracing_subscriber::prelude::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // Initialize Sentry before starting the async runtime.
+    // Initialize Sentry before starting any async runtime: don't move this into `#[tokio::main]`.
     let _sentry_guard = sentry::init_from_env()?;
 
     let subscriber = tracing_subscriber::registry()
