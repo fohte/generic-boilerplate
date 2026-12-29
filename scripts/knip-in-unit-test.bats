@@ -1,8 +1,30 @@
 #!/usr/bin/env bats
 
-setup() {
+setup_file() {
   SCRIPT_DIR="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
   REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+  TEST_ROOT=$(mktemp -d "${AGENT_TMPDIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}/knip-in-unit-test.XXXXXX")
+  export REPO_ROOT TEST_ROOT
+}
+
+teardown_file() {
+  rm -rf "$TEST_ROOT"
+}
+
+setup() {
+  TEST_DIR=$(mktemp -d "$TEST_ROOT/case.XXXXXX")
+}
+
+teardown() {
+  rm -rf "$TEST_DIR"
+}
+
+run_copier() {
+  if command -v copier > /dev/null 2>&1; then
+    copier "$@"
+  else
+    pipx run copier "$@"
+  fi
 }
 
 node_unit_test_run() {
@@ -54,4 +76,30 @@ node_unit_test_run() {
     run awk '$0 == "  knip:" { found = 1 } END { exit !found }' "$workflow"
     [ "$status" -eq 0 ]
   done
+}
+
+@test "type node projects with a Node subpackage run knip in unit-test-run" {
+  local answers_file="$TEST_DIR/node-with-subpackage.yml"
+  local workflow="$TEST_DIR/project/.github/workflows/test.yml"
+  local block
+
+  awk '!/^subpackages: \[\]$/' "$REPO_ROOT/tests/fixtures/node.yml" > "$answers_file"
+  cat >> "$answers_file" <<'YAML'
+subpackages:
+  - name: subpackage
+    type: node
+YAML
+
+  run run_copier copy --trust --defaults --vcs-ref HEAD \
+    --data-file "$answers_file" "$REPO_ROOT" "$TEST_DIR/project"
+  [ "$status" -eq 0 ]
+
+  run awk '$0 == "  knip:" { found = 1 } END { exit !found }' "$workflow"
+  [ "$status" -eq 1 ]
+
+  run node_unit_test_run "$workflow"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"name: Run knip"* ]]
+  [[ "$output" == *"run: pnpm exec knip"* ]]
+  [[ "$output" == *"name: Run knip in production mode"* ]]
 }
