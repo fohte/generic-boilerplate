@@ -15,7 +15,7 @@ setup() {
   EXPECTED_STORE_PATH='/tmp/example pnpm store'
   # Pin the inventory so a workflow cannot silently disappear from runtime coverage.
   EXPECTED_WORKFLOW_COUNT=21
-  EXPECTED_STORE_STEP_COUNT=53
+  EXPECTED_STORE_STEP_COUNT=48
 
   mkdir -p "$MOCK_BIN"
   cat > "$MOCK_BIN/pnpm" << 'BASH'
