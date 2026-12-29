@@ -494,7 +494,7 @@ jobs:
 
       - name: Run without Sentry configuration
         working-directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
-        run: env -u SENTRY_DSN -u SENTRY_ENVIRONMENT cargo run --quiet
+        run: SENTRY_DSN='' SENTRY_ENVIRONMENT='' cargo run --quiet
 
   # this job is used for branch protection rule
   validate-status:

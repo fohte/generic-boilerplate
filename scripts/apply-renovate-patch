@@ -119,6 +119,28 @@ sync_versions_to_template() {
   local keys_checked=0
 
   while IFS= read -r line; do
+    if [[ "$line" =~ ^[[:space:]]*([[:alnum:]_.-]+)[[:space:]]*=[[:space:]]*[{].*(version|tag)[[:space:]]*=[[:space:]]*\"([^\"]*[0-9]+\.[0-9]+[^\"]*)\".*[}] ]]; then
+      local key="${BASH_REMATCH[1]}"
+      local inline_field="${BASH_REMATCH[2]}"
+      local version="${BASH_REMATCH[3]}"
+
+      if grep -Fq -- "$key" "$template_file" 2> /dev/null; then
+        ((keys_checked++)) || true
+        if grep -Fq -- "${inline_field} = \"${version}\"" < <(grep -F -- "$key = {" "$template_file"); then
+          continue
+        fi
+        local escaped_key
+        escaped_key=$(escape_sed_pattern "$key")
+        local escaped_version_sed
+        escaped_version_sed=$(escape_sed_replacement "$version")
+        if sed -i.bak -E "/^[[:space:]]*${escaped_key}[[:space:]]*=[[:space:]]*[{]/{s|(${inline_field}[[:space:]]*=[[:space:]]*\")[^\"]*(\")|\\1${escaped_version_sed}\\2|;}" "$template_file"; then
+          rm -f "${template_file}.bak"
+          ((changes_applied++)) || true
+        fi
+      fi
+      continue
+    fi
+
     # Match version patterns:
     # - TOML: key = "version" or "key" = "version"
     # - JSON: "key": "version"

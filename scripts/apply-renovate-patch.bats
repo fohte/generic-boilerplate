@@ -5,7 +5,7 @@ setup() {
   REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
   TEST_DIR=$(mktemp -d)
-  cd "$TEST_DIR"
+  cd "$TEST_DIR" || exit
 
   git init -q
   git config user.email "test@example.com"
@@ -377,6 +377,41 @@ version = "0.1.0"
 [dependencies]
 tokio = "=2.0.17"
 serde = "1.0.0"
+EOF
+}
+
+@test "syncs Cargo inline table versions and git tags" {
+  cat > template/Cargo.toml.jinja << 'EOF'
+[dependencies]
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.3" }
+example-tracing-subscriber = { version = "=1.2.3", features = ["fmt"] }
+EOF
+
+  cat > generated/base/Cargo.toml << 'EOF'
+[dependencies]
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.3" }
+example-tracing-subscriber = { version = "=1.2.3", features = ["fmt"] }
+EOF
+
+  create_initial_commit
+
+  cat > generated/base/Cargo.toml << 'EOF'
+[dependencies]
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.4" }
+example-tracing-subscriber = { version = "=1.2.4", features = ["fmt"] }
+EOF
+
+  git add .
+  git commit -q -m "chore(deps): update Rust inline table dependencies"
+
+  run "$REPO_ROOT/scripts/apply-renovate-patch" HEAD~1
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Synced 2 version(s)"* ]]
+
+  diff -u template/Cargo.toml.jinja - << 'EOF'
+[dependencies]
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.4" }
+example-tracing-subscriber = { version = "=1.2.4", features = ["fmt"] }
 EOF
 }
 
@@ -1078,7 +1113,7 @@ EOF
 EOF
 }
 
-@test "syncs monorepo subpackage TOML versions to yield template" {
+@test "syncs monorepo subpackage Cargo inline table git tags to yield template" {
   setup_monorepo
 
   local yield_dir="template/{% yield pkg from subpackages %}{{ pkg.name }}{% endyield %}"
@@ -1089,7 +1124,7 @@ name = "{{ pkg.name }}"
 version = "0.1.0"
 
 [dependencies]
-tokio = "1.0.0"
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.3" }
 EOF
 
   cat > generated/monorepo/backend/Cargo.toml << 'EOF'
@@ -1098,23 +1133,23 @@ name = "backend"
 version = "0.1.0"
 
 [dependencies]
-tokio = "1.0.0"
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.3" }
 EOF
 
   create_initial_commit
 
-  # Renovate updates tokio in backend subpackage
+  # Renovate updates the backend git tag.
   cat > generated/monorepo/backend/Cargo.toml << 'EOF'
 [package]
 name = "backend"
 version = "0.1.0"
 
 [dependencies]
-tokio = "1.1.0"
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.4" }
 EOF
 
   git add .
-  git commit -q -m "chore(deps): update tokio in monorepo backend"
+  git commit -q -m "chore(deps): update Rust tag in monorepo backend"
 
   run "$REPO_ROOT/scripts/apply-renovate-patch" HEAD~1
   [ "$status" -eq 0 ]
@@ -1126,7 +1161,7 @@ name = "{{ pkg.name }}"
 version = "0.1.0"
 
 [dependencies]
-tokio = "1.1.0"
+example-service-kit = { git = "https://github.com/example/service-kit", tag = "rust-v1.2.4" }
 EOF
 }
 

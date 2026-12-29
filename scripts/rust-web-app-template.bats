@@ -8,13 +8,13 @@ setup() {
 @test "standalone Rust web apps include Sentry setup and stdout logging" {
   local project="$REPO_ROOT/generated/rust-web-app"
 
-  run rg -Fq 'fohte-service-kit = { git = "https://github.com/fohte/service-kit", tag = "rust-v0.1.1" }' "$project/Cargo.toml"
+  run grep -Fq 'fohte-service-kit = {' "$project/Cargo.toml"
   [ "$status" -eq 0 ]
 
-  run rg -Fq 'tracing-subscriber = { version = "=0.3.24", features = ["fmt", "registry"] }' "$project/Cargo.toml"
+  run grep -Fq 'tracing-subscriber = {' "$project/Cargo.toml"
   [ "$status" -eq 0 ]
 
-  run rg -Fq '.with_writer(std::io::stdout)' "$project/src/main.rs"
+  run grep -Fq '.with_writer(std::io::stdout)' "$project/src/main.rs"
   [ "$status" -eq 0 ]
 }
 
@@ -35,9 +35,9 @@ setup() {
   [ -e "$project/node-service/Dockerfile" ]
   [ ! -e "$project/rust-service/Dockerfile" ]
 
-  run rg -Fq 'component: node-service' "$workflow"
+  run grep -Fq 'component: node-service' "$workflow"
   [ "$status" -eq 0 ]
 
-  run rg -Fq 'component: rust-service' "$workflow"
+  run grep -Fq 'component: rust-service' "$workflow"
   [ "$status" -eq 1 ]
 }

@@ -7,7 +7,11 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let _sentry_guard = sentry::init_from_env()?;
 
     let subscriber = tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer().with_writer(std::io::stdout))
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_writer(std::io::stdout)
+                .with_filter(tracing_subscriber::filter::LevelFilter::INFO),
+        )
         .with(sentry::layer());
     tracing::subscriber::set_global_default(subscriber)?;
 

@@ -194,10 +194,7 @@ _exclude:
   # the per-pkg bootstrap path is gated separately in the subpackage filename
   # template.
   - "{% if type != 'node' or not (is_web_app | default(false) or error_tracking | default(false)) %}/src/bootstrap.ts{% endif %}"
-  # Exclude root-level web app build/container scaffolding when the root
-  # project is not a Node.js web app. Node.js web-app subpackages get their
-  # own Dockerfile/tsup.config.ts (and, in non-workspace mode, .dockerignore)
-  # via the subpackage filename template instead.
+  # Root only; Node.js web-app subpackages get these files through filename templates.
   - "{% if type != 'node' or not is_web_app | default(false) %}/Dockerfile{% endif %}"
   - "{% if type != 'node' or not is_web_app | default(false) %}/tsup.config.ts{% endif %}"
   # Root .dockerignore also covers workspace-mode Node.js web-app subpackages,
@@ -404,9 +401,7 @@ use_coverage:
   help: Enable code coverage with cargo-llvm-cov and Codecov?
   when: "{{ type == 'rust' or (subpackages | selectattr('type', 'equalto', 'rust') | list | length > 0) }}"
 
-# Server flag. Enables Sentry error reporting for Node.js and Rust. Node.js
-# additionally receives Docker scaffolding. For monorepos, set `web_app: true`
-# on the relevant Node.js or Rust subpackage entry instead.
+# For monorepos, set `web_app: true` on the relevant subpackage entry.
 is_web_app:
   type: bool
   default: false
@@ -419,12 +414,8 @@ web_app_port:
   help: Port declared in the generated Dockerfile's EXPOSE directive
   when: "{{ type == 'node' and is_web_app | default(false) }}"
 
-# Node.js error tracking flag, independent of web app status. Installs the Sentry +
-# OpenTelemetry dependency set and wires up the observability bootstrap
-# (src/bootstrap.ts, imported first from src/index.ts) without the
-# HTTP-server-specific build/start/dev scripts or container scaffolding that
-# `is_web_app` adds. Implied by `is_web_app: true`. For monorepos, set
-# `error_tracking: true` on the relevant subpackages entry instead.
+# Node.js only; implied by `is_web_app: true`. For monorepos, set
+# `error_tracking: true` on the relevant subpackage entry instead.
 error_tracking:
   type: bool
   default: false
@@ -496,20 +487,16 @@ node_web_app_pkgs:
 
 error_tracking_pkgs:
   type: yaml
-  # Mirrors node_web_app_pkgs: `tests: false` collapses the src/ segment and
-  # skips the bootstrap.ts emission for that subpackage, so a `tests: false`
-  # pkg must not appear here even if `error_tracking: true`. Browser-only SPAs
-  # also omit Node.js observability wiring unless they expose a Node web app.
+  # `tests: false` packages have no bootstrap.ts, and SPAs get Node.js
+  # observability only when they are also web apps.
   default: >-
     {{ (subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | rejectattr('spa', 'equalto', true) | list) + (subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | selectattr('spa', 'equalto', true) | selectattr('web_app', 'equalto', true) | list) }}
   when: false
 
 vrt_pkgs:
   type: yaml
-  # VRT captures Storybook, so it's meaningless without spa: true; a pkg
-  # with vrt: true but spa unset/false is silently dropped here rather than
-  # emitting a screenshot config with no Storybook to capture. Also mirrors
-  # node_web_app_pkgs's `tests: false` handling.
+  # VRT captures Storybook, so it needs `spa: true`; `tests: false` packages
+  # emit no screenshots to capture.
   default: "{{ subpackages | default([]) | selectattr('vrt', 'defined') | selectattr('vrt', 'equalto', true) | selectattr('spa', 'defined') | selectattr('spa', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
@@ -583,7 +570,6 @@ has_node_web_app:
   default: "{{ (type == 'node' and (is_web_app | default(false))) or has_node_web_app_pkg }}"
   when: false
 
-# True when a Node.js package installs the Node.js observability dependencies.
 has_node_error_tracking:
   type: bool
   default: "{{ (type == 'node' and ((is_web_app | default(false)) or (error_tracking | default(false)))) or has_node_web_app_pkg or has_error_tracking_pkg }}"
