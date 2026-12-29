@@ -328,7 +328,7 @@ jobs:
 {%- elif subpackages %}
 {%- include 'template/.github/workflows/_partials/monorepo-unit-tests.yml.jinja' %}
 {%- endif %}
-{%- if type != 'node' and (is_workspace or testable_node_pkgs) %}
+{%- if is_workspace or testable_node_pkgs %}
 
   knip:
     if: "!contains(github.event.head_commit.added, '.github/workflows/bootstrap.yml')"
@@ -347,7 +347,7 @@ jobs:
       - run: |
           corepack enable
           mise reshim
-{%- if type == 'node' or is_workspace %}
+{%- if is_workspace %}
 
       - name: Get pnpm store directory
         id: pnpm-store

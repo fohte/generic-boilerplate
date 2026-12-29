@@ -186,8 +186,8 @@ jobs:
         if: always() && (steps.knip.outcome == 'failure' || steps.knip-production.outcome == 'failure')
         run: exit 1
 
-  # Fixed name for branch protection: this gate folds unit-test-run failures
-  # into unit-test.
+  # Fixed name for branch protection. This gate is skipped when unit-test-run
+  # succeeds, and branch protection treats skipped checks as passing.
   unit-test:
     runs-on: ubuntu-slim
     timeout-minutes: 30
