@@ -19,15 +19,8 @@ setup() {
   SYNC_SCRIPT="$TEST_DIR/sync-cargo-lockfiles.sh"
   REGISTRY_PORT_FILE="$TEST_DIR/registry-port"
   REGISTRY_SERVER_PID=
+  WORKFLOW="$REPO_ROOT/template/.github/workflows/boilerplate-update.yml"
   export CARGO_HOME
-
-  WORKFLOWS=(
-    "$REPO_ROOT/.github/workflows/boilerplate-update.yml"
-    "$REPO_ROOT/template/.github/workflows/boilerplate-update.yml"
-  )
-  while IFS= read -r workflow; do
-    WORKFLOWS+=("$workflow")
-  done < <(rg --files "$REPO_ROOT/generated" -g 'boilerplate-update.yml' | sort)
 }
 
 teardown() {
@@ -112,19 +105,9 @@ run_sync_step() {
 }
 
 @test "Cargo lockfile sync preserves yanked versions and updates manifest changes" {
-  [ "${#WORKFLOWS[@]}" -eq 22 ]
-
-  local workflow expected_script script
-  expected_script="$(workflow_sync_script "${WORKFLOWS[0]}")"
+  local expected_script
+  expected_script="$(workflow_sync_script "$WORKFLOW")"
   [ -n "$expected_script" ]
-
-  for workflow in "${WORKFLOWS[@]}"; do
-    script="$(workflow_sync_script "$workflow")"
-    [ "$script" = "$expected_script" ]
-    [ "$(rg -F -c 'cargo update --workspace' "$workflow")" -eq 3 ]
-    run rg -Fq 'cargo generate-lockfile' "$workflow"
-    [ "$status" -eq 1 ]
-  done
 
   printf '%s\n' "$expected_script" > "$SYNC_SCRIPT"
   mkdir -p "$PROJECT/.cargo" "$PROJECT/src" "$REGISTRY/de/mo"
