@@ -328,7 +328,7 @@ jobs:
 {%- elif subpackages %}
 {%- include 'template/.github/workflows/_partials/monorepo-unit-tests.yml.jinja' %}
 {%- endif %}
-{%- if is_workspace or testable_node_pkgs %}
+{%- if type != 'node' and (is_workspace or testable_node_pkgs) %}
 
   knip:
     if: "!contains(github.event.head_commit.added, '.github/workflows/bootstrap.yml')"
