@@ -1,0 +1,20 @@
+# Test fixture for Node.js and Rust web-app subpackages
+
+type: base
+project_name: fixture-project
+description: Test project with Node.js and Rust web apps
+is_public: true
+use_release_please: false
+pr_title_check: false
+use_coverage: false
+monorepo_node_workspace: false
+subpackages:
+  - name: node-service
+    type: node
+    web_app: true
+    web_app_port: 8080
+  - name: rust-service
+    type: rust
+    web_app: true
+repo_language: ja
+repo_id: '123456789'

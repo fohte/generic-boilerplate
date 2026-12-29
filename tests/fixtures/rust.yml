@@ -8,6 +8,7 @@ is_public: false
 use_release_please: false
 pr_title_check: false
 use_coverage: false
+is_web_app: false
 repo_language: ja
 subpackages: []
 db: false

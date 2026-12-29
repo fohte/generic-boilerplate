@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-{%- if has_web_app_pkg %}
+{%- if has_node_web_app_pkg %}
   build:
     # The commit that adds bootstrap.yml has no lockfiles yet; the Bootstrap
     # workflow commits them, and that push publishes instead.
@@ -30,7 +30,7 @@ jobs:
     strategy:
       matrix:
         include:
-{%- for pkg in web_app_pkgs %}
+{%- for pkg in node_web_app_pkgs %}
           - component: {{ pkg.name }}
             context: {{ '.' if is_workspace else pkg.name }}
             dockerfile: {{ pkg.name }}/Dockerfile

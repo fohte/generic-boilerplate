@@ -1,0 +1,14 @@
+# Test fixture for a standalone Rust web app with Sentry reporting
+
+type: rust
+project_name: rust-web-app
+description: Test Rust project with Sentry reporting
+is_public: true
+use_release_please: false
+pr_title_check: false
+use_coverage: false
+is_web_app: true
+repo_language: ja
+subpackages: []
+db: false
+repo_id: '123456789'
