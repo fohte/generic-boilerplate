@@ -119,7 +119,9 @@ _exclude:
   - '{% if not use_release_please %}.release-please-manifest.json{% endif %}'
   - '{% if not use_release_please %}.github/workflows/release-please.yml{% endif %}'
   - '{% if not use_release_please %}.github/workflows/test-release-please.yml{% endif %}'
-  - '{% if not use_release_please and not has_node_web_app %}.github/actionlint.yaml{% endif %}'
+  # Copier evaluates current excludes while rendering the old template for an update,
+  # so renamed variables need fallbacks to the names in older template versions.
+  - '{% if not use_release_please and not (has_node_web_app | default(has_web_app)) %}.github/actionlint.yaml{% endif %}'
   # Legacy answers omit this question, so keep this fallback aligned with its default.
   - '{% if not (pr_title_check | default(use_release_please)) %}.github/workflows/pr-title-check.yml{% endif %}'
   # Exclude local database setup when no root or subpackage opts in.
@@ -199,9 +201,9 @@ _exclude:
   - "{% if type != 'node' or not is_web_app | default(false) %}/tsup.config.ts{% endif %}"
   # Root .dockerignore also covers workspace-mode Node.js web-app subpackages,
   # since their Docker build context is the repo root.
-  - "{% if not (type == 'node' and is_web_app | default(false)) and not (is_workspace and has_node_web_app_pkg) %}/.dockerignore{% endif %}"
+  - "{% if not (type == 'node' and is_web_app | default(false)) and not (is_workspace and (has_node_web_app_pkg | default(has_web_app_pkg))) %}/.dockerignore{% endif %}"
   # Only Node.js web apps have generated Dockerfiles to publish.
-  - '{% if not has_node_web_app %}.github/workflows/docker-publish.yml{% endif %}'
+  - '{% if not (has_node_web_app | default(has_web_app)) %}.github/workflows/docker-publish.yml{% endif %}'
   # Exclude coverage files when coverage is disabled
   - '{% if not use_coverage %}/codecov.yml{% endif %}'
   # scope/<name> PR labels need at least one subpackage to scope to; a repo
