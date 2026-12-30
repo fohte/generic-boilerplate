@@ -50,6 +50,7 @@ jobs:
       node_vrt_changed: ${{ steps.check-node-vrt-changes.outputs.any_modified }}
       monorepo_node_workspace_changed: ${{ steps.check-monorepo-node-workspace-changes.outputs.any_modified }}
       rust_changed: ${{ steps.check-rust-changes.outputs.any_modified }}
+      rust_web_app_changed: ${{ steps.check-rust-web-app-changes.outputs.any_modified }}
 
     steps:
       - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
@@ -112,6 +113,15 @@ jobs:
         with:
           base_sha: master
           files: generated/rust/**
+
+      - name: Check if Rust web app fixtures changed
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        id: check-rust-web-app-changes
+        with:
+          base_sha: master
+          files: |
+            generated/rust-web-app/**
+            generated/monorepo-node-rust-web-app/**
 
       - name: Commit changes
         uses: suzuki-shunsuke/commit-action@06e3b49d4706498d325d29bd85adc82ecf2f5d8f # v1.0.0
@@ -445,6 +455,47 @@ jobs:
         working-directory: generated/rust
         run: cargo test
 
+  validate-rust-web-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: regenerate-and-commit
+    if: needs.regenerate-and-commit.outputs.rust_web_app_changed == 'true'
+    strategy:
+      matrix:
+        include:
+          - fixture: rust-web-app
+            package: .
+          - fixture: monorepo-node-rust-web-app
+            package: rust-service
+    env:
+      SCCACHE_GHA_ENABLED: 'true'
+      RUSTC_WRAPPER: 'sccache'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Run sccache-cache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.9.14
+          working_directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
+
+      - name: Run clippy
+        working-directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        working-directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
+        run: cargo test
+
+      - name: Run without Sentry configuration
+        working-directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
+        run: SENTRY_DSN='' SENTRY_ENVIRONMENT='' cargo run --quiet
+
   # this job is used for branch protection rule
   validate-status:
     runs-on: ubuntu-latest
@@ -457,6 +508,7 @@ jobs:
       - validate-node-vrt
       - validate-monorepo-node-workspace
       - validate-rust
+      - validate-rust-web-app
     if: always()
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

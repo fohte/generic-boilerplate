@@ -1,0 +1,6 @@
+scope/node-service:
+  - changed-files:
+      - any-glob-to-any-file: node-service/**
+scope/rust-service:
+  - changed-files:
+      - any-glob-to-any-file: rust-service/**

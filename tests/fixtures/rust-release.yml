@@ -8,6 +8,7 @@ pr_title_check: true
 release_type: rust
 auto_merge_release_pr: true
 use_coverage: true
+is_web_app: false
 release_binary: true
 binary_name: rust-release
 repo_language: ja

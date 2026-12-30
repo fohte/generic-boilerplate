@@ -119,7 +119,7 @@ _exclude:
   - '{% if not use_release_please %}.release-please-manifest.json{% endif %}'
   - '{% if not use_release_please %}.github/workflows/release-please.yml{% endif %}'
   - '{% if not use_release_please %}.github/workflows/test-release-please.yml{% endif %}'
-  - '{% if not use_release_please and not has_web_app %}.github/actionlint.yaml{% endif %}'
+  - '{% if not use_release_please and not has_node_web_app %}.github/actionlint.yaml{% endif %}'
   # Legacy answers omit this question, so keep this fallback aligned with its default.
   - '{% if not (pr_title_check | default(use_release_please)) %}.github/workflows/pr-title-check.yml{% endif %}'
   # Exclude local database setup when no root or subpackage opts in.
@@ -194,18 +194,14 @@ _exclude:
   # the per-pkg bootstrap path is gated separately in the subpackage filename
   # template.
   - "{% if type != 'node' or not (is_web_app | default(false) or error_tracking | default(false)) %}/src/bootstrap.ts{% endif %}"
-  # Exclude root-level web app build/container scaffolding when the root
-  # project is not a node web app. Monorepo web_app_pkgs subpackages get their
-  # own Dockerfile/tsup.config.ts (and, in non-workspace mode, .dockerignore)
-  # via the subpackage filename template instead.
+  # Root only; Node.js web-app subpackages get these files through filename templates.
   - "{% if type != 'node' or not is_web_app | default(false) %}/Dockerfile{% endif %}"
   - "{% if type != 'node' or not is_web_app | default(false) %}/tsup.config.ts{% endif %}"
-  # Root .dockerignore also covers workspace-mode web app subpackages, since
-  # their Docker build context is the repo root.
-  - "{% if not (type == 'node' and is_web_app | default(false)) and not (is_workspace and has_web_app_pkg) %}/.dockerignore{% endif %}"
-  # docker-publish.yml is needed whenever there's anything to publish: the
-  # root itself, or any monorepo web app subpackage (workspace or not).
-  - '{% if not has_web_app %}.github/workflows/docker-publish.yml{% endif %}'
+  # Root .dockerignore also covers workspace-mode Node.js web-app subpackages,
+  # since their Docker build context is the repo root.
+  - "{% if not (type == 'node' and is_web_app | default(false)) and not (is_workspace and has_node_web_app_pkg) %}/.dockerignore{% endif %}"
+  # Only Node.js web apps have generated Dockerfiles to publish.
+  - '{% if not has_node_web_app %}.github/workflows/docker-publish.yml{% endif %}'
   # Exclude coverage files when coverage is disabled
   - '{% if not use_coverage %}/codecov.yml{% endif %}'
   # scope/<name> PR labels need at least one subpackage to scope to; a repo
@@ -308,14 +304,13 @@ subpackages:
                           Tailwind CSS + shadcn/ui + Storybook), and (unless
                           tests: false) add the pnpm allowBuilds entries for
                           workerd and msw for that subpackage.
-      web_app: true    -- mark a node subpackage as a web app (long-running
-                          HTTP server). Implies error_tracking (see below)
-                          and additionally gates build/container scaffolding
-                          (Dockerfile, tsup.config.ts, docker-publish.yml
-                          matrix entry) and the pnpm allowBuilds entry for
-                          protobufjs for that subpackage.
-      web_app_port: 8080 -- port declared in the subpackage's Dockerfile EXPOSE
-                          directive. Only meaningful with web_app: true;
+      web_app: true    -- mark a Node.js or Rust subpackage as a long-running
+                          HTTP server. Both types get Sentry error reporting.
+                          Node.js additionally gets Dockerfile, tsup.config.ts,
+                          docker-publish.yml matrix, and protobufjs allowBuilds
+                          scaffolding.
+      web_app_port: 8080 -- port declared in a Node.js subpackage's Dockerfile
+                          EXPOSE directive. Only meaningful for Node.js web_app;
                           defaults to 8080.
       error_tracking: true -- enable Sentry error tracking wiring
                           (dependencies + bootstrap import) for a node
@@ -406,28 +401,21 @@ use_coverage:
   help: Enable code coverage with cargo-llvm-cov and Codecov?
   when: "{{ type == 'rust' or (subpackages | selectattr('type', 'equalto', 'rust') | list | length > 0) }}"
 
-# Web app flag. Implies error_tracking (see below) and additionally drives
-# build/container scaffolding (Dockerfile, tsup.config.ts, docker-publish.yml)
-# and is intended to gate any future long-running-service scaffolding. For
-# monorepos, set `web_app: true` on the relevant subpackages entry instead.
+# For monorepos, set `web_app: true` on the relevant subpackage entry.
 is_web_app:
   type: bool
   default: false
-  help: Is this project a web app (a long-running process exposing an HTTP server)?
-  when: "{{ type == 'node' }}"
+  help: Is this project a long-running process exposing an HTTP server? Enables Sentry for Node.js and Rust; Node.js also gets Docker scaffolding.
+  when: "{{ type in ['node', 'rust'] }}"
 
 web_app_port:
   type: int
   default: 8080
   help: Port declared in the generated Dockerfile's EXPOSE directive
-  when: '{{ is_web_app | default(false) }}'
+  when: "{{ type == 'node' and is_web_app | default(false) }}"
 
-# Error tracking flag, independent of web app status. Installs the Sentry +
-# OpenTelemetry dependency set and wires up the observability bootstrap
-# (src/bootstrap.ts, imported first from src/index.ts) without the
-# HTTP-server-specific build/start/dev scripts or container scaffolding that
-# `is_web_app` adds. Implied by `is_web_app: true`. For monorepos, set
-# `error_tracking: true` on the relevant subpackages entry instead.
+# Node.js only; implied by `is_web_app: true`. For monorepos, set
+# `error_tracking: true` on the relevant subpackage entry instead.
 error_tracking:
   type: bool
   default: false
@@ -484,38 +472,31 @@ has_multiple_go_pkgs:
 
 spa_pkgs:
   type: yaml
-  # Mirrors web_app_pkgs: `tests: false` collapses the src/ segment and
+  # Mirrors node_web_app_pkgs: `tests: false` collapses the src/ segment and
   # skips the Vite/Storybook file emission for that subpackage, so a
   # `tests: false` pkg must not appear here even if `spa: true`.
   default: "{{ subpackages | default([]) | selectattr('spa', 'defined') | selectattr('spa', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
-web_app_pkgs:
+node_web_app_pkgs:
   type: yaml
-  # `tests: false` collapses the src/ segment and skips the
-  # bootstrap.ts/Dockerfile emission for that subpackage (see the subpackage
-  # filename templates), so a `tests: false` pkg must not appear here even if
-  # `web_app: true` — otherwise docker-publish.yml's matrix would reference a
-  # Dockerfile that was never generated.
-  default: "{{ subpackages | default([]) | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
+  # `tests: false` skips Node.js bootstrap and Dockerfile emission, so these
+  # packages must not appear in docker-publish.yml's matrix.
+  default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
 error_tracking_pkgs:
   type: yaml
-  # Mirrors web_app_pkgs: `tests: false` collapses the src/ segment and
-  # skips the bootstrap.ts emission for that subpackage, so a `tests: false`
-  # pkg must not appear here even if `error_tracking: true`. Browser-only SPAs
-  # also omit Node.js observability wiring unless they expose a Node web app.
+  # `tests: false` packages have no bootstrap.ts, and SPAs get Node.js
+  # observability only when they are also web apps.
   default: >-
-    {{ (subpackages | default([]) | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | rejectattr('spa', 'equalto', true) | list) + (subpackages | default([]) | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | selectattr('spa', 'equalto', true) | selectattr('web_app', 'equalto', true) | list) }}
+    {{ (subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | rejectattr('spa', 'equalto', true) | list) + (subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('error_tracking', 'defined') | selectattr('error_tracking', 'equalto', true) | rejectattr('tests', 'equalto', false) | selectattr('spa', 'equalto', true) | selectattr('web_app', 'equalto', true) | list) }}
   when: false
 
 vrt_pkgs:
   type: yaml
-  # VRT captures Storybook, so it's meaningless without spa: true; a pkg
-  # with vrt: true but spa unset/false is silently dropped here rather than
-  # emitting a screenshot config with no Storybook to capture. Also mirrors
-  # web_app_pkgs's `tests: false` handling.
+  # VRT captures Storybook, so it needs `spa: true`; `tests: false` packages
+  # emit no screenshots to capture.
   default: "{{ subpackages | default([]) | selectattr('vrt', 'defined') | selectattr('vrt', 'equalto', true) | selectattr('spa', 'defined') | selectattr('spa', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
@@ -569,9 +550,9 @@ has_storybook_vrt:
   default: '{{ (root_storybook and root_vrt) or has_vrt_pkg }}'
   when: false
 
-has_web_app_pkg:
+has_node_web_app_pkg:
   type: bool
-  default: '{{ web_app_pkgs | length > 0 }}'
+  default: '{{ node_web_app_pkgs | length > 0 }}'
   when: false
 
 has_error_tracking_pkg:
@@ -584,19 +565,14 @@ has_node:
   default: "{{ type == 'node' or has_node_pkg }}"
   when: false
 
-has_web_app:
+has_node_web_app:
   type: bool
-  default: '{{ is_web_app | default(false) or has_web_app_pkg }}'
+  default: "{{ (type == 'node' and (is_web_app | default(false))) or has_node_web_app_pkg }}"
   when: false
 
-# Superset of has_web_app: true whenever the Sentry + OpenTelemetry
-# dependency set is installed anywhere in the project (root or any
-# subpackage), whether via web_app or error_tracking. Used to gate
-# infrastructure shared by both, such as the pnpm protobufjs allowBuilds
-# entry.
-has_error_tracking:
+has_node_error_tracking:
   type: bool
-  default: '{{ is_web_app | default(false) or error_tracking | default(false) or has_web_app_pkg or has_error_tracking_pkg }}'
+  default: "{{ (type == 'node' and ((is_web_app | default(false)) or (error_tracking | default(false)))) or has_node_web_app_pkg or has_error_tracking_pkg }}"
   when: false
 
 has_rust:
