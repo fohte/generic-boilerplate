@@ -1,5 +1,5 @@
 use fohte_service_kit::sentry;
-use tracing_subscriber::prelude::*;
+use tracing_subscriber::{prelude::*, util::SubscriberInitExt};
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Initialize Sentry before starting any async runtime: don't move this into `#[tokio::main]`.
@@ -9,7 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .with(tracing_subscriber::filter::LevelFilter::INFO)
         .with(tracing_subscriber::fmt::layer().with_writer(std::io::stdout))
         .with(sentry::layer());
-    tracing::subscriber::set_global_default(subscriber)?;
+    subscriber.try_init()?;
 
     if let Err(error) = run() {
         tracing::error!(error = %error, "application stopped with an error");

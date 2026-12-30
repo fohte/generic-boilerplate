@@ -28,6 +28,17 @@ setup() {
   [ ! -e "$project/pnpm-workspace.yaml" ]
 }
 
+@test "Rust web apps install the subscriber with log bridging" {
+  local root_source="$REPO_ROOT/generated/rust-web-app/src/main.rs"
+  local subpackage_source="$REPO_ROOT/generated/monorepo-node-rust-web-app/rust-service/src/main.rs"
+
+  run grep -Fq 'subscriber.try_init()?;' "$root_source"
+  [ "$status" -eq 0 ]
+
+  run grep -Fq 'subscriber.try_init()?;' "$subpackage_source"
+  [ "$status" -eq 0 ]
+}
+
 @test "mixed Node.js and Rust web apps publish only the Node.js package" {
   local project="$REPO_ROOT/generated/monorepo-node-rust-web-app"
   local workflow="$project/.github/workflows/docker-publish.yml"
