@@ -158,9 +158,15 @@ try:
 except IndexError:
     sys.exit("_exclude section not found")
 
-conditions = re.findall(r"{%\s*if\s+(.*?)\s*%}", exclude)
+condition_pattern = r"{%-?\s*(?:el)?if\s+(.*?)\s*-?%}"
+conditions = re.findall(condition_pattern, exclude)
 if not conditions:
     sys.exit("no conditional _exclude entries found")
+if re.findall(condition_pattern, "{%- if legacy_value %}\n{% elif renamed_value %}") != [
+    "legacy_value",
+    "renamed_value",
+]:
+    sys.exit("condition parser does not cover trimmed if and elif statements")
 
 keywords = {"and", "or", "not", "in", "is", "true", "false", "none"}
 unfiltered = set()
