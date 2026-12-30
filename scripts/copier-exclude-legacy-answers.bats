@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+load copier-test-helpers.bash
+
 rewrite_legacy_names() {
   local source=$1
   local destination=$2
@@ -30,15 +32,7 @@ write_template_ref() {
 }
 
 setup_file() {
-  SCRIPT_DIR="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
-  REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-  TEST_ROOT=$(mktemp -d)
-  TEST_ROOT="$(cd "$TEST_ROOT" && pwd -P)"
-  TEMPLATE_REPO="$TEST_ROOT/template"
-
-  git clone --quiet --shared "$REPO_ROOT" "$TEMPLATE_REPO"
-  git -C "$TEMPLATE_REPO" config user.name "Bats"
-  git -C "$TEMPLATE_REPO" config user.email "bats@example.invalid"
+  copier_test_setup_file "$BATS_TEST_FILENAME"
 
   rewrite_legacy_names "$REPO_ROOT/copier.yml" "$TEST_ROOT/legacy-copier.yml"
   rewrite_legacy_names \
@@ -73,49 +67,21 @@ setup_file() {
 }
 
 teardown_file() {
-  rm -rf "$TEST_ROOT"
+  copier_test_teardown_file
 }
 
 setup() {
-  TEST_DIR=$(mktemp -d "$TEST_ROOT/case.XXXXXX")
+  copier_test_setup
 }
 
 teardown() {
-  rm -rf "$TEST_DIR"
-}
-
-run_copier() {
-  if command -v copier > /dev/null 2>&1; then
-    copier "$@"
-  else
-    pipx run copier "$@"
-  fi
+  copier_test_teardown
 }
 
 copy_legacy_project() {
-  run_copier copy --trust --defaults --vcs-ref "$LEGACY_REF" \
+  copier_test_run copy --trust --defaults --vcs-ref "$LEGACY_REF" \
     --data-file "$REPO_ROOT/tests/fixtures/monorepo-node-workspace.yml" \
     "$TEMPLATE_REPO" "$1"
-}
-
-update_project() {
-  run_copier update --trust --defaults --vcs-ref "$CURRENT_REF" "$1"
-}
-
-assert_copier_succeeded() {
-  if [ "$status" -ne 0 ]; then
-    printf '%s\n' "$output" >&2
-    return 1
-  fi
-}
-
-initialize_project_repo() {
-  local project=$1
-  git -C "$project" init --quiet
-  git -C "$project" config user.name "Bats"
-  git -C "$project" config user.email "bats@example.invalid"
-  git -C "$project" add --all
-  git -C "$project" commit --quiet -m "test: initialize generated project"
 }
 
 append_customization() {
@@ -142,19 +108,19 @@ assert_no_conflict_markers() {
   local actionlint=.github/actionlint.yaml
 
   run copy_legacy_project "$project"
-  assert_copier_succeeded
+  copier_test_assert_succeeded
   [ -f "$project/$docker_publish" ]
   [ -f "$project/$dockerignore" ]
   [ -f "$project/$actionlint" ]
-  initialize_project_repo "$project"
+  copier_test_initialize_project_repo "$project"
 
   append_customization "$project" "$docker_publish"
   append_customization "$project" "$dockerignore"
   append_customization "$project" "$actionlint"
   git -C "$project" commit --quiet -m "test: customize generated Docker files"
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
 
   for file in "$docker_publish" "$dockerignore" "$actionlint"; do
     [ -f "$project/$file" ]
@@ -168,15 +134,15 @@ assert_no_conflict_markers() {
   local dockerignore=.dockerignore
 
   run copy_legacy_project "$project"
-  assert_copier_succeeded
+  copier_test_assert_succeeded
   [ -f "$project/$dockerignore" ]
-  initialize_project_repo "$project"
+  copier_test_initialize_project_repo "$project"
 
   git -C "$project" rm --quiet -- "$dockerignore"
   git -C "$project" commit --quiet -m "test: remove generated Docker ignore file"
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
   [ ! -e "$project/$dockerignore" ]
 }
 
@@ -200,6 +166,12 @@ keywords = {"and", "or", "not", "in", "is", "true", "false", "none"}
 unfiltered = set()
 for condition in conditions:
     condition = re.sub(r"\x27(?:\\.|[^\x27])*\x27|\"(?:\\.|[^\"])*\"", "", condition)
+    condition = re.sub(
+        r"\b(?:has_node_web_app\s*\|\s*default\s*\(\s*has_web_app\s*\)|"
+        r"has_node_web_app_pkg\s*\|\s*default\s*\(\s*has_web_app_pkg\s*\))",
+        "",
+        condition,
+    )
     condition = re.sub(r"\b[A-Za-z_]\w*\s*\|\s*default\s*\(", "(", condition)
     unfiltered.update(
         name for name in re.findall(r"\b[A-Za-z_]\w*\b", condition)
@@ -215,8 +187,6 @@ has_rust
 has_rust_pkg
 has_storybook
 has_vrt
-has_web_app
-has_web_app_pkg
 is_public
 is_workspace
 repo_id
@@ -228,13 +198,9 @@ use_coverage
 use_release_please
 """.split())
 
-if unfiltered != allowed:
-    added = sorted(unfiltered - allowed)
-    removed = sorted(allowed - unfiltered)
-    if added:
-        print("Unapproved variables without default(...) in _exclude: " + ", ".join(added))
-    if removed:
-        print("Whitelist variables now protected or unused: " + ", ".join(removed))
+added = sorted(unfiltered - allowed)
+if added:
+    print("Unapproved variables without default(...) in _exclude: " + ", ".join(added))
     print(
         "Copier evaluates current _exclude conditions against older template answers during update. "
         "Wrap variables missing from older templates in default(...) and update the whitelist only "

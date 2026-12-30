@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+load copier-test-helpers.bash
+
 write_template_config() {
   local destination=$1
   local exclude_condition=$2
@@ -31,15 +33,7 @@ commit_template_ref() {
 }
 
 setup_file() {
-  SCRIPT_DIR="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
-  REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-  TEST_ROOT=$(mktemp -d)
-  TEST_ROOT="$(cd "$TEST_ROOT" && pwd -P)"
-  TEMPLATE_REPO="$TEST_ROOT/template"
-
-  git clone --quiet --shared "$REPO_ROOT" "$TEMPLATE_REPO"
-  git -C "$TEMPLATE_REPO" config user.name "Bats"
-  git -C "$TEMPLATE_REPO" config user.email "bats@example.invalid"
+  copier_test_setup_file "$BATS_TEST_FILENAME"
 
   legacy_exclude='{% if not use_release_please %}.github/workflows/pr-title-check.yml{% endif %}'
   write_template_config "$TEST_ROOT/legacy-copier.yml" "$legacy_exclude" true
@@ -64,61 +58,33 @@ setup_file() {
 }
 
 teardown_file() {
-  rm -rf "$TEST_ROOT"
+  copier_test_teardown_file
 }
 
 setup() {
-  TEST_DIR=$(mktemp -d "$TEST_ROOT/case.XXXXXX")
+  copier_test_setup
 }
 
 teardown() {
-  rm -rf "$TEST_DIR"
-}
-
-run_copier() {
-  if command -v copier > /dev/null 2>&1; then
-    copier "$@"
-  else
-    pipx run copier "$@"
-  fi
+  copier_test_teardown
 }
 
 copy_legacy_project() {
   local answers_file="$TEST_DIR/legacy-answers.yml"
   cp "$1" "$answers_file"
   remove_pr_title_check_answer "$answers_file"
-  run_copier copy --trust --defaults --vcs-ref "$LEGACY_REF" \
+  copier_test_run copy --trust --defaults --vcs-ref "$LEGACY_REF" \
     --data-file "$answers_file" "$TEMPLATE_REPO" "$2"
 }
 
 copy_question_project() {
-  run_copier copy --trust --defaults --vcs-ref "$QUESTION_REF" \
+  copier_test_run copy --trust --defaults --vcs-ref "$QUESTION_REF" \
     --data-file "$1" "$TEMPLATE_REPO" "$2"
 }
 
 copy_current_project() {
-  run_copier copy --trust --defaults --vcs-ref "$CURRENT_REF" \
+  copier_test_run copy --trust --defaults --vcs-ref "$CURRENT_REF" \
     --data-file "$1" "$TEMPLATE_REPO" "$2"
-}
-
-update_project() {
-  run_copier update --trust --defaults --vcs-ref "$CURRENT_REF" "$1"
-}
-
-assert_copier_succeeded() {
-  if [ "$status" -ne 0 ]; then
-    printf '%s\n' "$output" >&2
-    return 1
-  fi
-}
-
-initialize_project_repo() {
-  local project=$1
-  git -C "$project" init --quiet
-  git -C "$project" config user.name "Bats"
-  git -C "$project" config user.email "bats@example.invalid"
-  git -C "$project" add --all
-  git -C "$project" commit --quiet -m "test: initialize generated project"
 }
 
 remove_pr_title_check_answer() {
@@ -138,10 +104,10 @@ set_pr_title_check_answer() {
 @test "updates a legacy release workflow without conflicts and keeps local customization" {
   project="$TEST_DIR/project"
   run copy_legacy_project "$REPO_ROOT/tests/fixtures/base-release.yml" "$project"
-  assert_copier_succeeded
+  copier_test_assert_succeeded
   run grep -Eq '^pr_title_check:' "$project/.copier-answers.yml"
   [ "$status" -eq 1 ]
-  initialize_project_repo "$project"
+  copier_test_initialize_project_repo "$project"
 
   workflow="$project/.github/workflows/pr-title-check.yml"
   [ -f "$workflow" ]
@@ -149,8 +115,8 @@ set_pr_title_check_answer() {
   git -C "$project" add .github/workflows/pr-title-check.yml
   git -C "$project" commit --quiet -m "test: preserve local workflow customization"
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
   [ -f "$workflow" ]
   run grep -Eq '^(<<<<<<<|=======|>>>>>>>)' "$workflow"
   [ "$status" -eq 1 ]
@@ -162,16 +128,16 @@ set_pr_title_check_answer() {
 @test "keeps the workflow excluded for legacy answers with releases disabled" {
   project="$TEST_DIR/project"
   run copy_legacy_project "$REPO_ROOT/tests/fixtures/base.yml" "$project"
-  assert_copier_succeeded
+  copier_test_assert_succeeded
   run grep -Eq '^pr_title_check:' "$project/.copier-answers.yml"
   [ "$status" -eq 1 ]
-  initialize_project_repo "$project"
+  copier_test_initialize_project_repo "$project"
 
   workflow="$project/.github/workflows/pr-title-check.yml"
   [ ! -f "$workflow" ]
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
   [ ! -f "$workflow" ]
 }
 
@@ -182,13 +148,13 @@ set_pr_title_check_answer() {
   set_pr_title_check_answer "$data_file" false
 
   run copy_question_project "$data_file" "$project"
-  assert_copier_succeeded
-  initialize_project_repo "$project"
+  copier_test_assert_succeeded
+  copier_test_initialize_project_repo "$project"
   workflow="$project/.github/workflows/pr-title-check.yml"
   [ ! -f "$workflow" ]
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
   [ ! -f "$workflow" ]
 }
 
@@ -199,13 +165,13 @@ set_pr_title_check_answer() {
   set_pr_title_check_answer "$data_file" true
 
   run copy_question_project "$data_file" "$project"
-  assert_copier_succeeded
-  initialize_project_repo "$project"
+  copier_test_assert_succeeded
+  copier_test_initialize_project_repo "$project"
   workflow="$project/.github/workflows/pr-title-check.yml"
   [ -f "$workflow" ]
 
-  run update_project "$project"
-  assert_copier_succeeded
+  run copier_test_update_project "$project"
+  copier_test_assert_succeeded
   [ -f "$workflow" ]
 }
 
@@ -216,7 +182,7 @@ set_pr_title_check_answer() {
   remove_pr_title_check_answer "$data_file"
 
   run copy_current_project "$data_file" "$project"
-  assert_copier_succeeded
+  copier_test_assert_succeeded
   [ -f "$project/.github/workflows/pr-title-check.yml" ]
   grep -Eq '^pr_title_check: true$' "$project/.copier-answers.yml"
 }
