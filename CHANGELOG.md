@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.11.23](https://github.com/fohte/generic-boilerplate/compare/v0.11.22...v0.11.23) (2026-12-30)
+
+
+### Features
+
+* **template:** add Sentry to Rust web apps ([#843](https://github.com/fohte/generic-boilerplate/issues/843)) ([417db09](https://github.com/fohte/generic-boilerplate/commit/417db09f15db8114b6a36cc4299c21fa35dfca26))
+
+
+### Bug Fixes
+
+* **template:** preserve locked versions on sync ([#839](https://github.com/fohte/generic-boilerplate/issues/839)) ([9973219](https://github.com/fohte/generic-boilerplate/commit/9973219b558d4119145075543255f9ad87ed100f))
+
+
+### Performance Improvements
+
+* **template:** move Node knip to `unit-test-run` ([#840](https://github.com/fohte/generic-boilerplate/issues/840)) ([855befd](https://github.com/fohte/generic-boilerplate/commit/855befdc4db26913e0c6d9b61bb99969c5879897))
+
+
+### Dependencies
+
+* **ci:** Update fohte/copier-update-action action to v0.1.9 ([#838](https://github.com/fohte/generic-boilerplate/issues/838)) ([3e5899e](https://github.com/fohte/generic-boilerplate/commit/3e5899e1971dfbb47df0d5efddc25240f405b00b))
+* **ci:** Update googleapis/release-please-action action to v5.0.3 ([#824](https://github.com/fohte/generic-boilerplate/issues/824)) ([918149d](https://github.com/fohte/generic-boilerplate/commit/918149d20c3419d2f9d8dac60b1ec54548675a9e))
+* **ci:** Update googleapis/release-please-action action to v5.0.4 ([#825](https://github.com/fohte/generic-boilerplate/issues/825)) ([4a59984](https://github.com/fohte/generic-boilerplate/commit/4a599847d4a025e299c86a7e4af83bfcd580d7ee))
+* Update @commitlint/cli to v21.3.0 ([#826](https://github.com/fohte/generic-boilerplate/issues/826)) ([0aed312](https://github.com/fohte/generic-boilerplate/commit/0aed312d8d1fc3ef4b9a5ddbbd97dcc1cb306264))
+* Update dependency @fohte/storybook-addon to v0.2.3 ([#820](https://github.com/fohte/generic-boilerplate/issues/820)) ([eb00d4d](https://github.com/fohte/generic-boilerplate/commit/eb00d4d8ea936ec6ada1c72cea2cb13069b42a3b))
+* Update dependency github:ast-grep/ast-grep to v0.51.4 ([#821](https://github.com/fohte/generic-boilerplate/issues/821)) ([fd5b72a](https://github.com/fohte/generic-boilerplate/commit/fd5b72ac84bb8ba36e4da2e83a419c1f163a66f2))
+* Update dependency github:k1LoW/tbls to v1.97.0 ([#802](https://github.com/fohte/generic-boilerplate/issues/802)) ([aaf5bcf](https://github.com/fohte/generic-boilerplate/commit/aaf5bcffc6d5a87a3a83cbc89456750215afc6d7))
+* Update dependency lefthook to v2.3.3 ([#827](https://github.com/fohte/generic-boilerplate/issues/827)) ([cd97d93](https://github.com/fohte/generic-boilerplate/commit/cd97d9331fa66aecc52ec54378b5415684757507))
+* update dependency shadcn to v4.24.1 ([#800](https://github.com/fohte/generic-boilerplate/issues/800)) ([2dd6414](https://github.com/fohte/generic-boilerplate/commit/2dd6414c6d9f6b748e43cf85d089ce7f189f92eb))
+* Update dependency shellcheck to v0.12.0 ([#828](https://github.com/fohte/generic-boilerplate/issues/828)) ([c72794a](https://github.com/fohte/generic-boilerplate/commit/c72794a5492ae46e0ec9952797d3ce91c3e8b47a))
+* Update dependency shfmt to v3.15.0 ([#829](https://github.com/fohte/generic-boilerplate/issues/829)) ([f2f6bd8](https://github.com/fohte/generic-boilerplate/commit/f2f6bd8c132a521a24fe8546d0854b5e0d95ccff))
+* update dependency tailwind-merge to v3.7.3 ([#822](https://github.com/fohte/generic-boilerplate/issues/822)) ([b87841e](https://github.com/fohte/generic-boilerplate/commit/b87841e18b89713be501f0b16aa0e22e6049fcf6))
+* Update node ([#830](https://github.com/fohte/generic-boilerplate/issues/830)) ([88d8d55](https://github.com/fohte/generic-boilerplate/commit/88d8d55ba482b008f6d3f7b9729c802079c17519))
+* update node.js to v24.24.0 ([#837](https://github.com/fohte/generic-boilerplate/issues/837)) ([d4691c9](https://github.com/fohte/generic-boilerplate/commit/d4691c995bbb59a7ae3e5249a6786837d7963331))
+* Update pnpm to v12.30.1 ([#831](https://github.com/fohte/generic-boilerplate/issues/831)) ([d2e2edd](https://github.com/fohte/generic-boilerplate/commit/d2e2eddffaf2bb7843df4409141bcd865dbdbbc4))
+* Update prettier to v3.10.3 ([#832](https://github.com/fohte/generic-boilerplate/issues/832)) ([c190f25](https://github.com/fohte/generic-boilerplate/commit/c190f25c1301d718da8d70d7cdf05b28a4dd19f5))
+* update rust crate thiserror to v2.0.22 ([#841](https://github.com/fohte/generic-boilerplate/issues/841)) ([ec1c935](https://github.com/fohte/generic-boilerplate/commit/ec1c935847e522d16ff1fc899e385604f62c9680))
+* update rust crate thiserror to v2.0.24 ([#842](https://github.com/fohte/generic-boilerplate/issues/842)) ([4677bd1](https://github.com/fohte/generic-boilerplate/commit/4677bd11e43e4bbe69122fa2fa970517b3d1a890))
+* update rust to v1.100.1 ([#833](https://github.com/fohte/generic-boilerplate/issues/833)) ([41aebb9](https://github.com/fohte/generic-boilerplate/commit/41aebb9db645853310c06ef9b5bbc70c5983ba40))
+
 ## [0.11.22](https://github.com/fohte/generic-boilerplate/compare/v0.11.21...v0.11.22) (2026-12-25)
 
 
