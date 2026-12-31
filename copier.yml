@@ -480,11 +480,22 @@ spa_pkgs:
   default: "{{ subpackages | default([]) | selectattr('spa', 'defined') | selectattr('spa', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
+# Request guidance follows `web_app: true` even when tests are not generated.
+node_server_pkgs:
+  type: yaml
+  default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | list }}"
+  when: false
+
 node_web_app_pkgs:
   type: yaml
   # `tests: false` skips Node.js bootstrap and Dockerfile emission, so these
   # packages must not appear in docker-publish.yml's matrix.
-  default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
+  default: "{{ node_server_pkgs | rejectattr('tests', 'equalto', false) | list }}"
+  when: false
+
+rust_server_pkgs:
+  type: yaml
+  default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'rust') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | list }}"
   when: false
 
 error_tracking_pkgs:
@@ -572,6 +583,11 @@ has_node_web_app:
   default: "{{ (type == 'node' and (is_web_app | default(false))) or has_node_web_app_pkg }}"
   when: false
 
+has_node_server:
+  type: bool
+  default: "{{ (type == 'node' and (is_web_app | default(false))) or (node_server_pkgs | length > 0) }}"
+  when: false
+
 has_node_error_tracking:
   type: bool
   default: "{{ (type == 'node' and ((is_web_app | default(false)) or (error_tracking | default(false)))) or has_node_web_app_pkg or has_error_tracking_pkg }}"
@@ -580,6 +596,11 @@ has_node_error_tracking:
 has_rust:
   type: bool
   default: "{{ type == 'rust' or has_rust_pkg }}"
+  when: false
+
+has_rust_server:
+  type: bool
+  default: "{{ (type == 'rust' and (is_web_app | default(false))) or (rust_server_pkgs | length > 0) }}"
   when: false
 
 is_workspace:
