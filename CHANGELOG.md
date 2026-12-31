@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.24](https://github.com/fohte/generic-boilerplate/compare/v0.11.23...v0.11.24) (2026-12-31)
+
+
+### Features
+
+* **template:** add server Sentry reporting rules ([#847](https://github.com/fohte/generic-boilerplate/issues/847)) ([e29a416](https://github.com/fohte/generic-boilerplate/commit/e29a416c0f983c7422eadc5a99ef7f719a4b47bd))
+
+
+### Bug Fixes
+
+* **template:** preserve Docker customizations ([#844](https://github.com/fohte/generic-boilerplate/issues/844)) ([cdd7c76](https://github.com/fohte/generic-boilerplate/commit/cdd7c76164f523db08660d968ecfbb53bf61d801))
+
+
+### Dependencies
+
+* update rust to v1.101.0 ([#846](https://github.com/fohte/generic-boilerplate/issues/846)) ([c3fda69](https://github.com/fohte/generic-boilerplate/commit/c3fda695736f629f0758bf40a1aeae83d475f6b3))
+
 ## [0.11.23](https://github.com/fohte/generic-boilerplate/compare/v0.11.22...v0.11.23) (2026-12-30)
 
 
