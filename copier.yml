@@ -480,17 +480,17 @@ spa_pkgs:
   default: "{{ subpackages | default([]) | selectattr('spa', 'defined') | selectattr('spa', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
-node_web_app_pkgs:
-  type: yaml
-  # `tests: false` skips Node.js bootstrap and Dockerfile emission, so these
-  # packages must not appear in docker-publish.yml's matrix.
-  default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | rejectattr('tests', 'equalto', false) | list }}"
-  when: false
-
 # Request guidance follows `web_app: true` even when tests are not generated.
 node_server_pkgs:
   type: yaml
   default: "{{ subpackages | default([]) | selectattr('type', 'equalto', 'node') | selectattr('web_app', 'defined') | selectattr('web_app', 'equalto', true) | list }}"
+  when: false
+
+node_web_app_pkgs:
+  type: yaml
+  # `tests: false` skips Node.js bootstrap and Dockerfile emission, so these
+  # packages must not appear in docker-publish.yml's matrix.
+  default: "{{ node_server_pkgs | rejectattr('tests', 'equalto', false) | list }}"
   when: false
 
 rust_server_pkgs:

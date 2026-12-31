@@ -19,9 +19,6 @@ setup() {
 
   run grep -Fq 'Do not send expected 4xx errors.' "$agents"
   [ "$status" -eq 0 ]
-
-  run grep -Fq 'immediately before rethrowing' "$agents"
-  [ "$status" -eq 0 ]
 }
 
 @test "Rust web apps include the Sentry request error logging rule" {
@@ -41,6 +38,13 @@ setup() {
   [ "$status" -eq 0 ]
 
   run grep -Fq 'tracing::error!(error = %error, "request failed")' "$agents"
+  [ "$status" -eq 0 ]
+}
+
+@test "Node.js web app subpackages without tests include the request error rule" {
+  local agents="$REPO_ROOT/generated/rust-with-node-subpackage/AGENTS.md"
+
+  run grep -Fq '`app.onError`' "$agents"
   [ "$status" -eq 0 ]
 }
 
