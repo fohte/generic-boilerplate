@@ -8,6 +8,12 @@ When a change would push a file's non-test code past ~500 lines, split it along 
 
 Prefer creating a new focused file over appending to the largest existing one.
 
+## Sentry request error reporting
+
+### Rust
+
+Before returning a 5xx response for an unexpected request error, emit `tracing::error!(error = %error, "request failed")` so Sentry receives it through the tracing layer. Do not send expected 4xx errors.
+
 ## Test code rules
 
 ### Assert on the whole output with a single equality check
