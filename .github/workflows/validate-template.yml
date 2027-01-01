@@ -67,7 +67,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
 
       - name: Save diff before regeneration
         id: save-diff
@@ -145,7 +145,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/${{ matrix.fixture }}
 
       # corepack creates the pnpm executable inside mise's node install bin
@@ -254,7 +254,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/node
 
       # corepack creates the pnpm executable inside mise's node install bin
@@ -306,7 +306,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/monorepo-node-workspace
 
       # corepack creates the pnpm executable inside mise's node install bin
@@ -388,7 +388,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/node-vrt
 
       # corepack creates the pnpm executable inside mise's node install bin
@@ -448,7 +448,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/rust
 
       - name: Run tests
@@ -481,7 +481,7 @@ jobs:
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
           working_directory: generated/${{ matrix.fixture }}/${{ matrix.package }}
 
       - name: Run clippy
