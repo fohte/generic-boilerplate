@@ -109,6 +109,21 @@ escape_sed_replacement() {
   printf '%s' "$1" | sed 's/[|\\&]/\\&/g'
 }
 
+# Print a template and every file it includes, transitively.
+# Include paths are relative to the repository root.
+list_with_includes() {
+  local files=("$1") i=0 included
+
+  while ((i < ${#files[@]})); do
+    while IFS= read -r included; do
+      [[ " ${files[*]} " == *" ${included} "* ]] || files+=("$included")
+    done < <(sed -nE "s/.*\{%-?[[:space:]]*include[[:space:]]+['\"]([^'\"]+)['\"].*/\1/p" "${files[i]}")
+    ((i++)) || true
+  done
+
+  printf '%s\n' "${files[@]}"
+}
+
 # Sync versions from generated file to template.
 # For each line with a version in the generated file, update the corresponding
 # line in the template to use the same version.
@@ -260,14 +275,15 @@ sync_versions_to_template() {
         # Use fixed string matching to avoid regex interpretation of version specifiers like ^
         # Group grep commands to avoid running the first grep twice, and ensure exact match
         # by checking for trailing whitespace, comment, or end of line
-        if grep -Eq ":[[:space:]]*$(printf '%s' "$version" | sed 's/[].[^$*+?(){}|\\]/\\&/g')([[:space:]]|#|$)" < <(grep -F -- "$key" "$template_file"); then
+        if grep -Eq ":[[:space:]]*$(printf '%s' "$version" | sed 's/[].[^$*+?(){}|\\]/\\&/g')([[:space:]]|#|\{|$)" < <(grep -F -- "$key" "$template_file"); then
           continue
         fi
         # Replace version for this key in template (match unquoted version).
         # Constrain the existing value to a version-shaped token (digits and
         # dots, with optional specifier or "v" prefix) so that a non-version
-        # value sharing the key name is not rewritten.
-        if sed -i.bak -E "s#(${key}[[:space:]]*:[[:space:]]*)[=^~><]{0,2}v?[0-9]+(\.[0-9]+)+[^[:space:]#]*#\\1${version}#" "$template_file"; then
+        # value sharing the key name is not rewritten. "{" ends the token
+        # because Jinja syntax can directly follow the version.
+        if sed -i.bak -E "s#(${key}[[:space:]]*:[[:space:]]*)[=^~><]{0,2}v?[0-9]+(\.[0-9]+)+[^[:space:]#{]*#\\1${version}#" "$template_file"; then
           rm -f "${template_file}.bak"
           ((changes_applied++)) || true
         fi
@@ -353,13 +369,15 @@ while IFS= read -r generated_file; do
     continue
   fi
 
-  echo "Processing: $generated_file -> $template_file"
+  while IFS= read -r target_file; do
+    echo "Processing: $generated_file -> $target_file"
 
-  if sync_versions_to_template "$generated_file" "$template_file"; then
-    applied_files+=("$template_file")
-  else
-    failed_files+=("$generated_file -> $template_file")
-  fi
+    if sync_versions_to_template "$generated_file" "$target_file"; then
+      applied_files+=("$target_file")
+    else
+      failed_files+=("$generated_file -> $target_file")
+    fi
+  done < <(list_with_includes "$template_file")
 done <<< "$changed"
 
 echo ""
