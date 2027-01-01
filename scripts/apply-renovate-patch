@@ -198,7 +198,7 @@ sync_versions_to_template() {
       local uses_syntax=false
       local dockerfile_syntax=false
       local compose_syntax=false
-    elif [[ "$line" =~ ^[[:space:]]*(\"[^\"]+\"|[^[:space:]=:]+)[[:space:]]*:[[:space:]]*([=^~\>\<]{0,2}v?[0-9]+\.[0-9]+[^[:space:]#]*) ]]; then
+    elif [[ "$line" =~ ^[[:space:]]*(\"[^\"]+\"|[^[:space:]=:]+)[[:space:]]*:[[:space:]]*([=^~\>\<]{0,2}v?[0-9]+\.[0-9]+[^[:space:]#{]*) ]]; then
       # Unquoted version (YAML) - only match colon separator, includes semver range specifiers
       local key="${BASH_REMATCH[1]}"
       local version="${BASH_REMATCH[2]}"

@@ -1366,6 +1366,26 @@ version: 1.1.0{% if lint %} # lint{% endif %}
 EOF
 }
 
+@test "keeps an expression that follows the version in both generated and template" {
+  cat > template/ci.yml.jinja << 'EOF'
+tag: 1.2.3-${{ github.sha }}
+EOF
+  echo 'tag: 1.2.3-${{ github.sha }}' > generated/base/ci.yml
+
+  create_initial_commit
+
+  echo 'tag: 1.3.0-${{ github.sha }}' > generated/base/ci.yml
+  git add .
+  git commit -q -m "chore(deps): update"
+
+  run "$REPO_ROOT/scripts/apply-renovate-patch" HEAD~1
+  [ "$status" -eq 0 ]
+
+  diff -u template/ci.yml.jinja - << 'EOF'
+tag: 1.3.0-${{ github.sha }}
+EOF
+}
+
 @test "is idempotent when template is already pinned to the same SHA" {
   mkdir -p template/.github/workflows generated/base/.github/workflows
 
