@@ -1336,6 +1336,56 @@ services:
 EOF
 }
 
+@test "syncs transitively included partials and keeps trailing Jinja syntax" {
+  mkdir -p template/_partials
+
+  cat > template/ci.yml.jinja << 'EOF'
+{% include 'template/_partials/jobs.yml.jinja' %}
+EOF
+  cat > template/_partials/jobs.yml.jinja << 'EOF'
+{%- include "template/_partials/steps.yml.jinja" -%}
+EOF
+  cat > template/_partials/steps.yml.jinja << 'EOF'
+version: 1.0.0{{ '\n  args: lint' if lint else '' }}
+version: 1.0.0{% if lint %} # lint{% endif %}
+EOF
+  echo 'version: 1.0.0' > generated/base/ci.yml
+
+  create_initial_commit
+
+  echo 'version: 1.1.0' > generated/base/ci.yml
+  git add .
+  git commit -q -m "chore(deps): update"
+
+  run "$REPO_ROOT/scripts/apply-renovate-patch" HEAD~1
+  [ "$status" -eq 0 ]
+
+  diff -u template/_partials/steps.yml.jinja - << 'EOF'
+version: 1.1.0{{ '\n  args: lint' if lint else '' }}
+version: 1.1.0{% if lint %} # lint{% endif %}
+EOF
+}
+
+@test "keeps an expression that follows the version in both generated and template" {
+  cat > template/ci.yml.jinja << 'EOF'
+tag: 1.2.3-${{ github.sha }}
+EOF
+  echo 'tag: 1.2.3-${{ github.sha }}' > generated/base/ci.yml
+
+  create_initial_commit
+
+  echo 'tag: 1.3.0-${{ github.sha }}' > generated/base/ci.yml
+  git add .
+  git commit -q -m "chore(deps): update"
+
+  run "$REPO_ROOT/scripts/apply-renovate-patch" HEAD~1
+  [ "$status" -eq 0 ]
+
+  diff -u template/ci.yml.jinja - << 'EOF'
+tag: 1.3.0-${{ github.sha }}
+EOF
+}
+
 @test "is idempotent when template is already pinned to the same SHA" {
   mkdir -p template/.github/workflows generated/base/.github/workflows
 
