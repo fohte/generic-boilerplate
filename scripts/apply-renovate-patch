@@ -272,17 +272,13 @@ sync_versions_to_template() {
           ((changes_applied++)) || true
         fi
       else
-        # Use fixed string matching to avoid regex interpretation of version specifiers like ^
-        # Group grep commands to avoid running the first grep twice, and ensure exact match
-        # by checking for trailing whitespace, comment, or end of line
+        # Escape the version so that specifiers like ^ are not read as regex, and
+        # require it to end there ("{" starts Jinja syntax).
         if grep -Eq ":[[:space:]]*$(printf '%s' "$version" | sed 's/[].[^$*+?(){}|\\]/\\&/g')([[:space:]]|#|\{|$)" < <(grep -F -- "$key" "$template_file"); then
           continue
         fi
-        # Replace version for this key in template (match unquoted version).
-        # Constrain the existing value to a version-shaped token (digits and
-        # dots, with optional specifier or "v" prefix) so that a non-version
-        # value sharing the key name is not rewritten. "{" ends the token
-        # because Jinja syntax can directly follow the version.
+        # Rewrite only version-shaped values, sparing other values under the same key.
+        # "{" ends the value because Jinja syntax can directly follow it.
         if sed -i.bak -E "s#(${key}[[:space:]]*:[[:space:]]*)[=^~><]{0,2}v?[0-9]+(\.[0-9]+)+[^[:space:]#{]*#\\1${version}#" "$template_file"; then
           rm -f "${template_file}.bak"
           ((changes_applied++)) || true
