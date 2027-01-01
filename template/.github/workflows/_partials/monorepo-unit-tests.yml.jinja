@@ -79,7 +79,7 @@
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14
+          version: 2026.12.18
 {%- endraw %}
 {%- if has_db %}
 
@@ -231,7 +231,7 @@
 
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          version: 2026.9.14{{ '\n          install_args: lefthook' if pkg.type == 'go' else '' }}
+          version: 2026.12.18{{ '\n          install_args: lefthook' if pkg.type == 'go' else '' }}
 {%- if pkg.db | default(false) %}
 
       - name: Start PostgreSQL
