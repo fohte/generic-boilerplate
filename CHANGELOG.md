@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.25](https://github.com/fohte/generic-boilerplate/compare/v0.11.24...v0.11.25) (2027-01-02)
+
+
+### Dependencies
+
+* **ci:** Update actions/setup-go action to v7.1.0 ([#834](https://github.com/fohte/generic-boilerplate/issues/834)) ([df4c41c](https://github.com/fohte/generic-boilerplate/commit/df4c41c18339a0b184f90e2d77604e2189cfb410))
+* **ci:** Update dependency jdx/mise to v2026.12.12 ([#835](https://github.com/fohte/generic-boilerplate/issues/835)) ([85dfa38](https://github.com/fohte/generic-boilerplate/commit/85dfa389b8eaf53fadc277955fc32a50d4ebf10b))
+* **ci:** Update dependency jdx/mise to v2026.12.19 ([#852](https://github.com/fohte/generic-boilerplate/issues/852)) ([f3923a1](https://github.com/fohte/generic-boilerplate/commit/f3923a145a4fcece3576be4ada020f9cf7aaa890))
+* Update pnpm to v12.31.0 ([#848](https://github.com/fohte/generic-boilerplate/issues/848)) ([7699bc9](https://github.com/fohte/generic-boilerplate/commit/7699bc9785e576f51b1dfc0e999e8781281c60d7))
+
 ## [0.11.24](https://github.com/fohte/generic-boilerplate/compare/v0.11.23...v0.11.24) (2026-12-31)
 
 
